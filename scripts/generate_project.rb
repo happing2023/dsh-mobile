@@ -59,7 +59,6 @@ end
 app.build_configurations.each do |config|
   config.build_settings['PRODUCT_NAME'] = 'DshMobile'
   config.build_settings['PRODUCT_MODULE_NAME'] = 'DeepSeekHarnessMobile'
-  config.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.lichaofan.dshmobile'
   config.build_settings['INFOPLIST_FILE'] = 'DeepSeekHarnessMobile/Resources/Info.plist'
   config.build_settings['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'AppIcon'
   config.build_settings['ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME'] = 'AccentColor'
@@ -70,27 +69,25 @@ app.build_configurations.each do |config|
   config.build_settings['GENERATE_INFOPLIST_FILE'] = 'NO'
 end
 tests.build_configurations.each do |config|
-  config.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.lichaofan.dshmobile.tests'
   config.build_settings['SWIFT_VERSION'] = '5.10'
   config.build_settings['GENERATE_INFOPLIST_FILE'] = 'YES'
   config.build_settings['TEST_HOST'] = '$(BUILT_PRODUCTS_DIR)/DshMobile.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DshMobile'
   config.build_settings['BUNDLE_LOADER'] = '$(TEST_HOST)'
 end
 
-# Debug 签名从本地配置读取，避免重新生成工程后丢失。
-debug_config = project.main_group.new_file('config/Debug.xcconfig')
+# 主应用及测试的两种构建都从同一份本地配置读取签名。
+signing = project.main_group.new_file('config/Signing.xcconfig')
 [app, tests].each do |target|
-  config = target.build_configurations.find { |item| item.name == 'Debug' }
-  config.base_configuration_reference = debug_config
-  suffix = target == tests ? '.tests' : ''
-  config.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = "$(LOCAL_BUNDLE_IDENTIFIER)#{suffix}"
-  config.build_settings['DEVELOPMENT_TEAM'] = '$(LOCAL_DEVELOPMENT_TEAM)'
-end
-
-# Release 固定使用 TestFlight 所属的开发团队，Debug 仍由本地配置决定。
-[app, tests].each do |target|
-  config = target.build_configurations.find { |item| item.name == 'Release' }
-  config.build_settings['DEVELOPMENT_TEAM'] = 'T58RY5HUA7'
+  target.build_configurations.each do |config|
+    config.base_configuration_reference = signing
+    suffix = target == tests ? '.tests' : ''
+    config.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = "$(LOCAL_BUNDLE_IDENTIFIER)#{suffix}"
+    config.build_settings['DEVELOPMENT_TEAM'] = '$(LOCAL_DEVELOPMENT_TEAM)'
+    if target == app
+      config.build_settings['CODE_SIGN_ENTITLEMENTS'] = '$(DSH_APP_ENTITLEMENTS)'
+      config.build_settings['DSH_SHARE_APP_GROUP'] = '$(LOCAL_APP_GROUP)'
+    end
+  end
 end
 
 project.save

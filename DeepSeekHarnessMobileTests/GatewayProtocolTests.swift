@@ -3474,10 +3474,75 @@ final class GatewayProtocolTests: XCTestCase {
     }
 
     @MainActor
+    func testBotNotificationAvatarIsolation() async throws {
+        let host = "icon-test-" + UUID().uuidString
+        let chat = "avatar"
+        if (Bundle.main.object(forInfoDictionaryKey: "ShareAppGroup") as? String ?? "").isEmpty {
+            XCTAssertNil(BotNotificationAvatar.defaults)
+            XCTAssertNil(BotNotificationAvatar.directory(host))
+            XCTAssertNil(ShareInbox.root)
+            return
+        }
+        let directory = try XCTUnwrap(BotNotificationAvatar.directory(host))
+        let prefs = try XCTUnwrap(BotNotificationAvatar.defaults)
+        let key = AgentNotificationPolicy.shared.botAvatarKey
+        XCTAssertEqual(key, BotNotificationAvatar.enabledKey)
+        let original = prefs.object(forKey: key)
+        defer {
+            prefs.set(original, forKey: key)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let alert = UNMutableNotificationContent()
+        alert.title = "小鲸 · 执行完成"
+        alert.body = "已完成测试"
+        alert.userInfo = ["gatewayID": host, "sessionID": chat, "isBot": true]
+        func decorate() -> UNNotificationContent {
+            BotNotificationAvatar.decorate(alert, sender: "小鲸", status: "执行完成")
+        }
+        prefs.set(true, forKey: key)
+        XCTAssertTrue(decorate() === alert)
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 56, height: 56)).pngData { context in
+            UIColor.systemBlue.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 56, height: 56))
+            ("🐳" as NSString).draw(at: CGPoint(x: 7, y: 6), withAttributes: [.font: UIFont.systemFont(ofSize: 36)])
+        }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try image.write(to: directory.appendingPathComponent(BotNotificationAvatar.digest(chat)))
+        alert.userInfo["gatewayID"] = "another-host"
+        XCTAssertTrue(decorate() === alert)
+        alert.userInfo["gatewayID"] = host
+        alert.userInfo["isBot"] = false
+        XCTAssertTrue(decorate() === alert)
+        alert.userInfo["isBot"] = true
+        prefs.set(false, forKey: key)
+        XCTAssertTrue(decorate() === alert)
+        prefs.set(true, forKey: key)
+        let decorated = decorate()
+        XCTAssertFalse(decorated === alert)
+        XCTAssertEqual(decorated.body, "执行完成 · " + alert.body)
+        XCTAssertEqual(AgentNotificationSessionRoute.fromNotification(decorated.userInfo),
+                       AgentNotificationSessionRoute(gatewayID: host, sessionID: chat, isBot: true))
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.environment["DSH_VERIFY_AVATAR_BANNER"] == "1" {
+            let center = UNUserNotificationCenter.current()
+            let identifier = UUID().uuidString
+            defer { center.removeDeliveredNotifications(withIdentifiers: [identifier]) }
+            try await center.add(UNNotificationRequest(identifier: identifier, content: decorated,
+                trigger: UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)))
+            print("Scheduled avatar banner")
+            try await Task.sleep(for: .seconds(11))
+            let delivered = await center.deliveredNotifications()
+            XCTAssertTrue(delivered.contains { $0.request.identifier == identifier })
+        }
+        #endif
+    }
+
+    @MainActor
     func testBotAlertsUseSeparateChatRouteAndOnlyReplayPendingRequests() throws {
         let suite = "BotNotifications.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: AgentNotificationPolicy.shared.preferenceKey)
         var background = false
         var requests: [UNNotificationRequest] = []
         func manager() -> AgentUserNotificationManager {
@@ -3519,6 +3584,17 @@ final class GatewayProtocolTests: XCTestCase {
         }
         let session = "apns-sandbox-" + String(port)
         let background = env["DSH_APNS_TEST_BACKGROUND"] == "1"
+        let avatarPrefs = try XCTUnwrap(BotNotificationAvatar.defaults)
+        let avatarKey = BotNotificationAvatar.enabledKey
+        let previousAvatarSetting = avatarPrefs.object(forKey: avatarKey)
+        avatarPrefs.set(true, forKey: avatarKey)
+        let avatarDirectory = try XCTUnwrap(BotNotificationAvatar.directory("sandbox"))
+        let avatarFile = avatarDirectory.appendingPathComponent(BotNotificationAvatar.digest("test-bot"))
+        try? FileManager.default.removeItem(at: avatarFile)
+        defer {
+            avatarPrefs.set(previousAvatarSetting, forKey: avatarKey)
+            try? FileManager.default.removeItem(at: avatarFile)
+        }
         let notifications = AgentUserNotificationManager.shared
         let key = AgentNotificationPolicy.shared.preferenceKey
         let original = UserDefaults.standard.object(forKey: key)
@@ -3541,7 +3617,9 @@ final class GatewayProtocolTests: XCTestCase {
         await notifications.requestAuthorizationIfNeeded()
         #endif
         let address = env["DSH_APNS_TEST_LAN"] ?? "127.0.0.1"
-        let endpoint = "ws://\(address):\(port)/ws/mobile"
+        client.lanTls = env["DSH_APNS_TEST_TLS"]
+        let scheme = client.lanTls == nil ? "ws" : "wss"
+        let endpoint = "\(scheme)://\(address):\(port)/ws/mobile"
         guard address == "127.0.0.1" || GatewayAddressMethod(endpoint: endpoint) == .lan else {
             return XCTFail("只允许在本机或局域网测试")
         }
@@ -3564,6 +3642,39 @@ final class GatewayProtocolTests: XCTestCase {
                 return XCTFail("V2 登记失败 " + (client.directPushFailure ?? "timeout"))
             }
         }
+        #if !targetEnvironment(simulator)
+        // 仅对临时网关模拟首次回包丢失，保留提交前已保存的恢复凭据。
+        var recoveryAccount: URL?
+        if let device = env["DSH_APNS_TEST_RECOVERY"], let pin = client.pushKeyId {
+            guard SignedPushEnvironment.current == "sandbox", UUID(uuidString: device) != nil else {
+                return XCTFail("需要临时沙盒设备")
+            }
+            let digest = PushPilot.hex(Data(SHA256.hash(data: Data(device.utf8))))
+            let account = try XCTUnwrap(URL(string: "push-attest://whaleness/\(pin)/\(digest)"))
+            recoveryAccount = account
+            let keychain = SystemGatewayCredentialStore.shared
+            func identity() async throws -> [String: Any] {
+                let data = try await keychain.loadToken(for: account)
+                return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(try XCTUnwrap(data).utf8)) as? [String: Any])
+            }
+            var pending = try await identity()
+            guard pending.removeValue(forKey: "grant") != nil, let key = pending["key"] as? String,
+                  pending["recovery"] != nil else { return XCTFail("缺少初始登记") }
+            let encoded = try JSONSerialization.data(withJSONObject: pending)
+            try await keychain.saveToken(String(decoding: encoded, as: UTF8.self), for: account)
+            let snapshot = GatewayPush.shared.subscription(profileId: "sandbox", sessionId: nil,
+                deviceToken: notifications.deviceToken, activitySessionId: nil, activityToken: nil,
+                allSessions: true, capabilities: ["apns-sealed-v2.\(pin).\(digest)", "apns-all-sessions-v2"])
+            guard snapshot != GatewayPush.shared.unregister() else { return XCTFail("未构造全会话登记") }
+            XCTAssertTrue(client.sendPush(snapshot))
+            for _ in 0..<240 where !client.directPushReady && client.directPushFailure == nil {
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            let restored = try await identity()
+            guard client.directPushReady, let newKey = restored["key"] as? String, newKey != key,
+                  restored["grant"] != nil else { return XCTFail("未恢复临时登记 " + (client.directPushFailure ?? "timeout")) }
+        }
+        #endif
         let testResult = await notifications.sendTest(via: client)
         XCTAssertEqual(testResult, String(localized: "已收到 APNs 测试通知。"))
         XCTAssertNotNil(notifications.receivedTestID)
@@ -3591,7 +3702,9 @@ final class GatewayProtocolTests: XCTestCase {
             XCTAssertNil(client.directPushFailure)
         }
         try await Task.sleep(for: .seconds(1))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: avatarFile.path), "主机 Bot 头像未自动缓存")
         client.disconnect()
+        var sawProgress = false
         var sawUpdate = false
         var sawEnd = false
         var backgroundDelivery = false
@@ -3604,14 +3717,17 @@ final class GatewayProtocolTests: XCTestCase {
                         center.removeDeliveredNotifications(withIdentifiers: [notification.request.identifier])
                     }
                     guard delegate.matches(notification) else { continue }
-                    if notification.request.content.title == "执行完成" {
+                    if notification.request.content.title == "移动端开发 · 执行完成" {
                         backgroundDelivery = true
                         center.removeDeliveredNotifications(withIdentifiers: [notification.request.identifier])
                     }
                 }
             }
             if #available(iOS 16.2, *), let activity {
-                if activity.content.state.phase == .awaitingChoice { sawUpdate = true }
+                let state = activity.content.state
+                if state.phase == .running, state.stepKind == .message,
+                   state.secondaryDetail == "第 3 步 · 已生成 5 字" { sawProgress = true }
+                if state.phase == .awaitingChoice { sawUpdate = true }
                 if activity.activityState == .ended || activity.activityState == .dismissed { sawEnd = true }
             }
             if (background ? backgroundDelivery && webDelivery : delegate.received.count == 2 && delegate.webReceived) && (activity == nil || sawEnd) { break }
@@ -3623,14 +3739,25 @@ final class GatewayProtocolTests: XCTestCase {
         }
         if background {
             XCTAssertTrue(backgroundDelivery, "未在通知中心找到远程完成提醒")
-            XCTAssertEqual(delegate.received, ["需要回答"])
+            XCTAssertEqual(delegate.received, ["移动端开发 · 需要回答"])
         } else {
-            XCTAssertEqual(delegate.received, ["需要回答", "执行完成"])
+            XCTAssertEqual(delegate.received, ["移动端开发 · 需要回答", "移动端开发 · 执行完成"])
         }
         XCTAssertTrue(background ? webDelivery : delegate.webReceived, "未收到新会话的独立远程提醒")
         XCTAssertNotNil(live?.token, "系统未签发活动令牌")
+        XCTAssertTrue(sawProgress, "未收到断线后的独立进度更新")
         XCTAssertTrue(sawUpdate, "未收到活动 update")
         XCTAssertTrue(sawEnd, "未收到活动 end")
+        #if !targetEnvironment(simulator)
+        if let account = recoveryAccount {
+            let marker = PushRevocation(account: account)
+            DirectPushChannel.revokeOffline(gateway: client.pushKeyId, remoteDevice: env["DSH_APNS_TEST_RECOVERY"])
+            XCTAssertNotNil(marker.pending)
+            for _ in 0..<200 where marker.pending != nil { try await Task.sleep(for: .milliseconds(100)) }
+            XCTAssertNil(marker.pending)
+            if marker.pending == nil { await SystemGatewayCredentialStore.shared.deleteToken(for: account) }
+        }
+        #endif
         withExtendedLifetime(activities) {}
     }
 
@@ -3641,13 +3768,17 @@ final class GatewayProtocolTests: XCTestCase {
         var webReceived = false
         func matchesWeb(_ notification: UNNotification) -> Bool {
             let content = notification.request.content
-            guard notification.request.trigger is UNPushNotificationTrigger, content.title == "执行完成",
+            guard notification.request.trigger is UNPushNotificationTrigger, content.title.contains("小鲸"),
+                  content.body == "执行完成 · 问：为什么退出 App 后收不到推送？\n答：private reply",
                   let route = AgentNotificationSessionRoute.fromNotification(content.userInfo) else { return false }
-            return route.gatewayID == "sandbox" && route.sessionID == session + "-web"
+            return route.gatewayID == "sandbox" && route.isBot && route.sessionID == "test-bot"
         }
         func matches(_ notification: UNNotification) -> Bool {
             let info = notification.request.content.userInfo
             return notification.request.trigger is UNPushNotificationTrigger
+                && notification.request.content.body == (notification.request.content.title.hasSuffix("需要回答")
+                    ? "问：为什么退出 App 后收不到推送？\n待回答：需要确认哪一项？"
+                    : "问：为什么退出 App 后收不到推送？\n答：模拟回复")
                 && info["gatewayID"] as? String == "sandbox"
                 && info["sessionID"] as? String == session
         }
@@ -3672,7 +3803,10 @@ final class GatewayProtocolTests: XCTestCase {
         XCTAssertNil(SignedPushEnvironment.environment(in: prod, bundle: "com.example.dshmobile"))
         XCTAssertNil(SignedPushEnvironment.environment(in: ["aps-environment":"production"], bundle: bundle))
         XCTAssertNil(SignedPushEnvironment.entitlements(in: Data(repeating: 0, count: 48)))
-        #if DEBUG
+        #if !DSH_OFFICIAL_PUSH
+        XCTAssertNil(SignedPushEnvironment.current)
+        XCTAssertFalse(PushPilot.available)
+        #elseif DEBUG
         XCTAssertEqual(SignedPushEnvironment.current, "sandbox")
         #endif
         if let file = ProcessInfo.processInfo.environment["DSH_TEST_SIGNED_IMAGE"] {
@@ -3711,6 +3845,7 @@ final class GatewayProtocolTests: XCTestCase {
         let suite = "Scope.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: AgentNotificationPolicy.shared.preferenceKey)
         var requests: [UNNotificationRequest] = []
         func makeManager() -> AgentUserNotificationManager {
             AgentUserNotificationManager(defaults: defaults, isInBackground: { true },
@@ -3732,10 +3867,88 @@ final class GatewayProtocolTests: XCTestCase {
     }
 
     @MainActor
+    func testOfflineRevocationSurvivesRestartAndIgnoresLateResponse() throws {
+        let suite = "PendingPush." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let account = try XCTUnwrap(URL(string: "push-attest://whaleness/example/device"))
+        let first = PushRevocation(account: account, defaults: defaults)
+        first.request()
+        let old = try XCTUnwrap(first.pending)
+        let restored = PushRevocation(account: account, defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
+        XCTAssertEqual(restored.pending, old)
+        XCTAssertFalse(restored.key.contains("device"))
+        restored.request()
+        let new = try XCTUnwrap(restored.pending)
+        first.complete(old)
+        XCTAssertEqual(restored.pending, new)
+        restored.complete(new)
+        XCTAssertNil(restored.pending)
+    }
+
+    func testOfflinePushAccountsExcludeGatewayCredentials() async throws {
+        let store = SystemGatewayCredentialStore.shared
+        let id = UUID().uuidString
+        let push = try XCTUnwrap(URL(string: "push-attest://test/\(id)/phone"))
+        let gateway = try XCTUnwrap(URL(string: "wss://example.invalid/\(id)"))
+        do {
+            try await store.saveToken("fixture", for: push)
+            try await store.saveToken("fixture", for: gateway)
+            let accounts = try await store.pushAccounts()
+            XCTAssertTrue(accounts.contains(push))
+            XCTAssertFalse(accounts.contains(gateway))
+        } catch {
+            await store.deleteToken(for: push)
+            await store.deleteToken(for: gateway)
+            throw error
+        }
+        await store.deleteToken(for: push)
+        await store.deleteToken(for: gateway)
+    }
+
+    @MainActor
+    func testLocalOnlySurvivesRelaunchRejectsLateTokensAndBlocksPushTests() async throws {
+        let suite = "LocalOnly.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        func make() -> AgentUserNotificationManager {
+            AgentUserNotificationManager(defaults: defaults, scheduleNotification: { _ in })
+        }
+        let manager = make()
+        XCTAssertEqual(manager.prefersLocal, !PushPilot.available)
+        let token = Data(repeating: 42, count: 32)
+        manager.registered(token)
+        if PushPilot.available { XCTAssertNotNil(manager.deviceToken) }
+        manager.setLocalEnabled(true)
+        XCTAssertTrue(manager.localNotificationsEnabled)
+        XCTAssertFalse(manager.remoteNotificationsEnabled)
+        XCTAssertNil(manager.deviceToken)
+        manager.registered(token)
+        XCTAssertNil(manager.deviceToken)
+        let restored = make()
+        restored.setEnabled(false)
+        XCTAssertFalse(restored.localNotificationsEnabled)
+        XCTAssertFalse(restored.remoteNotificationsEnabled)
+        restored.setEnabled(true)
+        XCTAssertTrue(restored.localNotificationsEnabled)
+        XCTAssertFalse(restored.remoteNotificationsEnabled)
+        if PushPilot.available {
+            let message = await restored.sendTest(via: GatewayClient())
+            XCTAssertEqual(message, String(localized: "请先关闭本地通知，再测试 APNs 推送。"))
+        }
+        restored.setLocalEnabled(false)
+        XCTAssertFalse(make().localNotificationsEnabled)
+        XCTAssertEqual(make().remoteNotificationsEnabled, PushPilot.available)
+        restored.registered(token)
+        if PushPilot.available { XCTAssertEqual(restored.deviceToken, PushPilot.hex(token)) }
+    }
+
+    @MainActor
     func testLocalNotificationsSwitchAppliesToAllAlertsAndSurvivesRestart() throws {
         let suite = "LocalAlerts.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: AgentNotificationPolicy.shared.preferenceKey)
         var requests: [UNNotificationRequest] = []
         func manager() -> AgentUserNotificationManager {
             AgentUserNotificationManager(defaults: defaults, isInBackground: { true },
@@ -3767,6 +3980,7 @@ final class GatewayProtocolTests: XCTestCase {
         let suite = "AgentNotifications.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: AgentNotificationPolicy.shared.preferenceKey)
         var background = false
         var notifications: [UNNotificationRequest] = []
         func makeManager() -> AgentUserNotificationManager {
@@ -3817,6 +4031,7 @@ final class GatewayProtocolTests: XCTestCase {
         let suite = "AgentNotifications.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: AgentNotificationPolicy.shared.preferenceKey)
         var background = false
         var notifications: [UNNotificationRequest] = []
         let manager = AgentUserNotificationManager(
@@ -3853,6 +4068,7 @@ final class GatewayProtocolTests: XCTestCase {
         let suite = "AgentNotifications.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: AgentNotificationPolicy.shared.preferenceKey)
         var background = false
         var notifications: [UNNotificationRequest] = []
         let manager = AgentUserNotificationManager(
@@ -6975,6 +7191,19 @@ final class GatewayProtocolTests: XCTestCase {
         XCTAssertEqual(payload.version, 2)
         XCTAssertEqual(payload.publicUrl, "wss://gateway.example/ws/mobile")
         XCTAssertEqual(payload.pairingCode, "one-time-code")
+    }
+
+    func testPushPinSurvivesPairingAndProfileRestore() throws {
+        let pin = String(repeating: "ab", count: 32)
+        let endpoint = "ws://192.168.1.10:3081/ws/mobile"
+        let qr = GatewayPairingPayload(version: 2, publicUrl: endpoint, pairingCode: "one-time-code",
+                                       expiresAt: 4_102_444_800_000, pushKeyId: pin)
+        let parsed = try PairingPayloadParser.parse(base64URL(JSONEncoder().encode(qr)), now: .distantPast)
+        let profile = GatewayProfile(pushKeyId: parsed.pushKeyId, gatewayName: "test", endpoints: [endpoint])
+        let restored = try JSONDecoder().decode(GatewayProfile.self, from: JSONEncoder().encode(profile))
+        XCTAssertEqual(restored.pushKeyId, pin)
+        let legacy = try pairingPayloadString(publicURL: endpoint)
+        XCTAssertNil(try PairingPayloadParser.parse(legacy, now: .distantPast).pushKeyId)
     }
 
     func testPairingPayloadParserRejectsInvalidBase64URLAndJSON() throws {
@@ -10640,6 +10869,31 @@ final class GatewayForegroundRecoveryTests: XCTestCase {
     }
 
     @MainActor
+    func testPinnedGatewayHandshake() async throws {
+        guard let source = ProcessInfo.processInfo.environment["DSH_TEST_TLS_PAIR"] else { throw XCTSkip() }
+        let qr = try PairingPayloadParser.parse(source)
+        let credentials = RecoveryTestCredentials()
+        let client = GatewayClient(credentials: credentials)
+        defer { client.disconnect() }
+        let pin = try XCTUnwrap(qr.lanTls)
+        var wrong = qr
+        wrong.lanTls = String(pin.prefix(while: { $0 != ":" })) + ":" + String(repeating: "0", count: 64)
+        client.connectForPairing(wrong)
+        for _ in 0..<20 where !client.state.isConnected { try await Task.sleep(for: .milliseconds(100)) }
+        XCTAssertFalse(client.state.isConnected)
+        XCTAssertNil(credentials.token)
+        client.disconnect()
+        client.connectForPairing(qr)
+        for _ in 0..<85 where !client.state.isConnected { try await Task.sleep(for: .milliseconds(100)) }
+        XCTAssertTrue(client.state.isConnected)
+        XCTAssertNotNil(credentials.token)
+        client.disconnect()
+        client.connect(to: qr.publicUrl)
+        for _ in 0..<85 where !client.state.isConnected { try await Task.sleep(for: .milliseconds(100)) }
+        XCTAssertTrue(client.state.isConnected)
+    }
+
+    @MainActor
     func testLanConnectionAndPairingUseWebSocketWithoutReopening() async throws {
         for pairing in [false, true] {
             let server = try LocalRecoveryGateway(greeting: .pairedThenHello, repliesToPing: { _ in true })
@@ -11781,6 +12035,7 @@ final class InterfaceStylePresentationTests: XCTestCase {
 
     @MainActor
     func testRootAppliesLiveAppearanceChangesAndReturnsToSystem() async throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("此测试使用 iOS 17 的 traitOverrides") }
         let suite = "appearance-presentation-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -13372,6 +13627,7 @@ final class ConversationWarmHostTransferTests: XCTestCase {
         }
     }
     func testPoolConsumesOnceAndRejectsRebuiltTokenAndContextChange() throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("此测试使用 iOS 17 的 traitOverrides") }
         let parent = UIViewController(), pool = DebugConversationWarmHostPool(sink: { _ in })
         let value = prepared(parent)
         XCTAssertEqual(value.host.traitCollection, value.renderTraits, "实际预热渲染环境必须等价")
@@ -13478,6 +13734,7 @@ final class ConversationWarmHostTransferTests: XCTestCase {
         XCTAssertEqual(reports, [44])
     }
     func testActualDarkTraitsAreUsedAndWidthMismatchFallsBack() throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("此测试使用 iOS 17 的 traitOverrides") }
         let parent = UIViewController(), pool = DebugConversationWarmHostPool(sink: { _ in })
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .first { $0.activationState == .foregroundActive })
@@ -13571,7 +13828,7 @@ final class ConversationWarmHostTransferTests: XCTestCase {
         dataSource.apply(snapshot, animatingDifferences: false) { applied.fulfill() }
         await fulfillment(of: [applied], timeout: 3)
         list.layoutIfNeeded()
-        parent.children.forEach { $0.updateTraitsIfNeeded() }
+        if #available(iOS 17.0, *) { parent.children.forEach { $0.updateTraitsIfNeeded() } }
         let warm = try XCTUnwrap(warmCell), cold = try XCTUnwrap(coldCell)
         XCTAssertNotNil(warm.window); XCTAssertNotNil(cold.window)
         XCTAssertEqual(warm.hostedTraitsForTesting, cold.hostedTraitsForTesting)
@@ -13596,7 +13853,7 @@ final class ConversationWarmHostTransferTests: XCTestCase {
         if !installed { XCTAssertNotNil(detachedWarm.lastWarmTransferFailure) }
         detachedCold.apply(detachedSource, parent: parent) { _, _ in }
         list.addSubview(detachedWarm); list.addSubview(detachedCold)
-        parent.children.forEach { $0.updateTraitsIfNeeded() }
+        if #available(iOS 17.0, *) { parent.children.forEach { $0.updateTraitsIfNeeded() } }
         XCTAssertEqual(detachedWarm.hostedTraitsForTesting, detachedCold.hostedTraitsForTesting)
         XCTAssertEqual(parent.children.count, 4)
         providerDiagnostic["controlled_unattached_installed"] = installed
@@ -13658,7 +13915,7 @@ final class InlineCodeRendererFastPathTests: XCTestCase {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(8)
             let host = UIHostingController(rootView: AnyView(content))
-            host.safeAreaRegions = []
+            if #available(iOS 16.4, *) { host.safeAreaRegions = [] }
             host.view.backgroundColor = .systemBackground
             parent.addChild(host); parent.view.addSubview(host.view); host.didMove(toParent: parent)
             return host
@@ -13971,7 +14228,7 @@ final class InlineImageTaskIsolationTests: XCTestCase {
         let previous = scene.windows.first { $0.isKeyWindow }
         let model = InlineImageTaskModel(nodes, provider: provider)
         let host = UIHostingController(rootView: InlineImageTaskContent(model: model, original: original))
-        host.safeAreaRegions = []
+        if #available(iOS 16.4, *) { host.safeAreaRegions = [] }
         host.overrideUserInterfaceStyle = .light
         host.view.backgroundColor = .white
         let window = UIWindow(windowScene: scene)
@@ -17657,7 +17914,7 @@ final class GeneratedToolImageTests: XCTestCase {
         let host = UIHostingController(rootView: MathMarkdownImageProvider(fontSize: 16, workspace: context)
             .makeImage(url: URL(string: "/workspace/rounded.png"))
             .frame(width: 200, height: 200).background(Color.white))
-        host.safeAreaRegions = []
+        if #available(iOS 16.4, *) { host.safeAreaRegions = [] }
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
         window.rootViewController = host
         window.isHidden = false
@@ -18601,7 +18858,7 @@ final class MarkdownImageLoadingTests: XCTestCase {
                 let host = UIHostingController(rootView: MathMarkdownImageProvider(fontSize: 16, workspace: context)
                     .makeImage(url: url).frame(width: 160))
                 // 与会话单元格的真实 hosting 环境一致，不把窗口安全区算进图片高度。
-                host.safeAreaRegions = []
+                if #available(iOS 16.4, *) { host.safeAreaRegions = [] }
                 return host
             }
             let first = host()

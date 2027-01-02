@@ -6,7 +6,10 @@ import DeepSeekHarnessShared
 /// 只接受当前 iPhone 使用的薄 64 位 Mach-O 和明确的签名值，任何未知格式均停用远程推送。
 enum SignedPushEnvironment {
     static let current: String? = {
-        #if targetEnvironment(simulator)
+        #if !DSH_OFFICIAL_PUSH
+        // 开源的默认构建（包括 Debug 模拟器）不连接官方推送服务。
+        return nil
+        #elseif targetEnvironment(simulator)
         #if DEBUG
         return "sandbox"
         #else

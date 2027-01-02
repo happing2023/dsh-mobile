@@ -1,14 +1,28 @@
-# iOS 本地真机调试配置
+# iOS 本地构建与签名
 
-将 `Local.xcconfig.example` 复制为 `Local.xcconfig`，填写：
+## 开源构建
 
-- `LOCAL_BUNDLE_IDENTIFIER`：自己固定使用的调试 Bundle ID。
-- `LOCAL_DEVELOPMENT_TEAM`：Xcode 账号对应的 Apple Team ID。
-- `LOCAL_APP_GROUP`：可选，默认是 `group.$(LOCAL_BUNDLE_IDENTIFIER)`。默认名称不可用或切换团队时，可指定当前团队的独立 App Group；主应用及分享扩展会共用该值。
-- `LOCAL_EXTENSION_SUFFIX`：可选，默认留空。扩展 Bundle ID 在当前团队不可注册时，可设置如 `-yourteam`，统一追加到三个 Debug 扩展标识后；不修改主应用与 Release 标识。
+所有 iOS target 的 Debug 和 Release 都读取 [Signing.xcconfig](Signing.xcconfig)。模拟器直接使用示例包名 `com.example.dshmobile.community`，无需个人配置、推送密钥或 Cloudflare 账号。首次构建前按 [iOS 运行说明](../README.zh-CN.md#运行-ios) 准备工具链。
 
-主应用、单元测试、UI 测试、分享扩展和 Live Activity 扩展的 Debug 配置共用这些值，测试和扩展自动追加对应后缀。`Local.xcconfig` 已加入 Git 忽略规则。Release 保留现有签名配置；本机希望 Debug 与正式发布使用同一团队时，将 `LOCAL_DEVELOPMENT_TEAM` 填为正式团队 ID，Debug 仍保留独立包名和数据容器。
+在自己的真机上运行时，先在 Xcode 登录 Apple 账号，然后在仓库根目录执行以下命令。已有配置时直接编辑原文件。
 
-选择 Debug 构建后正常运行即可，无需修改 Xcode 中的 Bundle Identifier 或 Team，否则可能覆盖配置变量。本地文件缺失时使用示例 Bundle ID 和空 Team，需要填写本地配置才能真机签名。
+```bash
+cp -n config/Local.xcconfig.example config/Local.xcconfig
+```
 
-此配置不向 Apple 注册标识符，也不会修复服务端的“标识符不可用”错误；如需更换调试标识符，只修改本地文件。
+填写自己可注册的 `LOCAL_BUNDLE_IDENTIFIER` 和 `LOCAL_DEVELOPMENT_TEAM`。主应用和扩展自动使用同一团队，扩展标识以主应用包名为前缀。可用 `LOCAL_EXTENSION_SUFFIX` 为分享、操作和实时活动扩展追加后缀，或仅用 `LOCAL_SHARE_SUFFIX` 调整分享和操作扩展。通知服务扩展固定追加 `.NotificationService`。
+
+开源构建默认使用本地通知和本地实时活动，需要与网关保持连接。默认不请求 APNs、App Attest、通信通知、共享钥匙串、App Groups 或 HealthKit 权限。跨应用分享收件箱、共享头像和健康数据读取依赖相应授权。普通开发无需填写任何官方标识。
+
+## 官方维护者
+
+`Local.xcconfig` 已被 Git 忽略。请通过此文件配置本机签名，避免在 Xcode 中给单个 target 写入固定值。需要官方推送时，在该文件中加入 `#include "Push.xcconfig"`，填写 `LOCAL_APP_GROUP`，并为正式真机分别设置下列覆盖值。
+
+- `LOCAL_BUNDLE_IDENTIFIER[config=Release][sdk=iphoneos*]`
+- `LOCAL_APP_GROUP[config=Release][sdk=iphoneos*]`
+- `LOCAL_SHARE_SUFFIX[config=Release][sdk=iphoneos*]`（已有扩展标识带后缀时）
+- `LOCAL_DEVELOPMENT_TEAM[config=Release][sdk=iphoneos*]`（团队不同时）
+
+[Push.xcconfig](Push.xcconfig) 为 Debug 选择 PushDebug，为 Release 选择 PushProduction。请沿用 Apple 已注册的 App ID、扩展 ID、团队和共享容器。真机还会检查实际签名，服务端验证 App Attest。构建选项本身不能授权使用推送服务。私钥和 Worker 凭据始终留在服务端，禁止写入工程和本机签名配置。
+
+正式导出后按 [推送验证说明](../Docs/ios-cloudflare-push.md) 核对最终签名。提交工程变更时一并提交 `config/Signing.xcconfig`、`config/Push.xcconfig` 和 `NotificationService/`。发布前用无本机配置的干净副本验证默认配置。

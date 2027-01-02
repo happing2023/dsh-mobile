@@ -16,7 +16,8 @@ data class GatewayProfile(
     val lastConnectedAt: Long? = null,
     val server: Boolean = false,
     val recentSuccessfulEndpoints: List<String> = emptyList(),
-    val selectedConnectionMethod: GatewayConnectionMethod? = null
+    val selectedConnectionMethod: GatewayConnectionMethod? = null,
+    val lanTls: String? = null
 ) {
     val displayName: String get() = alias?.takeIf { it.isNotBlank() } ?: gatewayName
     val connectionEndpoints: List<String>
@@ -91,6 +92,23 @@ object GatewayIdentity {
         val firstPerMethod = candidates.distinctBy(::connectionMethod).toSet()
         val extra = candidates.filterNot(firstPerMethod::contains).take(MAX_ENDPOINTS - firstPerMethod.size)
         return candidates.filter { it in firstPerMethod || it in extra }
+    }
+
+    // 只有扫码绑定的局域网端口可以使用专属证书。公网 WSS 始终使用系统信任链。
+    fun localCertificate(endpoint: String, lanTls: String?): String? {
+        if (lanTls == null || !endpoint.startsWith("wss://") || !isLocal(host(endpoint))) return null
+        val port = endpoint.substringAfter("://").substringBefore('/').substringAfterLast(':', "443")
+        val pin = lanTls.substringAfter(':', "")
+        return pin.takeIf { lanTls.substringBefore(':') == port && it.matches(Regex("[0-9a-f]{64}")) }
+    }
+
+    fun permitsCredentials(endpoint: String, embeddedTunnel: Boolean): Boolean {
+        if (runCatching { validateEndpoint(endpoint) }.isFailure) return false
+        if (endpoint.startsWith("wss://")) return true
+        if (!endpoint.startsWith("ws://")) return false
+        val authority = endpoint.substringAfter("://").substringBefore('/')
+        if (Regex("""(127[.]0[.]0[.]1|\[::1])(:[0-9]{1,5})?""").matches(authority)) return true
+        return embeddedTunnel && connectionMethod(endpoint) == GatewayConnectionMethod.TAILSCALE
     }
 
     fun validateEndpoint(endpoint: String) {

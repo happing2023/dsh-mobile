@@ -41,7 +41,7 @@ Whaleness 是独立开发的 DeepSeek Harness 第三方原生移动客户端。�
 
 - **iOS**：[加入 TestFlight 公测](https://testflight.apple.com/join/1Euwby6r)，支持 iPhone 与 iPad，要求 iOS / iPadOS 16.1 或更高版本。
 - **Android**：[从 GitHub Releases 下载 APK](https://github.com/Clarklevis1995/dsh-mobile/releases)，要求 Android 7.0（API 24）或更高版本。应用内检查更新优先使用加速下载源，并校验安装包。
-- **桌面端**：需要运行 DeepSeek Harness，并安装、启用 **`dsh-plugin-mobile-gateway` 0.13.4 或更高版本**。最低版本以 [`AppRelease/release-info.json`](AppRelease/release-info.json) 为准。
+- **桌面端**：需要运行 DeepSeek Harness，并安装、启用 **`dsh-plugin-mobile-gateway` 0.14.0 或更高版本**。最低版本以 [`AppRelease/release-info.json`](AppRelease/release-info.json) 为准。
 - **语音输入**：另需在桌面端的“插件”模块启用官方“语音输入”插件，完成模型下载和初始化，并授予移动端麦克风权限。
 
 ## 公测用户群
@@ -356,7 +356,7 @@ Android 和 iOS 均在平台侧负责安全存储、图片处理、临时文件�
 ### 通用
 
 - Java 17
-- 已启用 `dsh-plugin-mobile-gateway` 0.13.4+ 的 DeepSeek Harness
+- 已启用 `dsh-plugin-mobile-gateway` 0.14.0+ 的 DeepSeek Harness
 - 能够访问 Mobile Gateway 的模拟器或真机
 
 ### Android
@@ -403,13 +403,24 @@ adb reverse tcp:3080 tcp:3080
 
 ## 运行 iOS
 
-1. 配置 Java 17 和 Android SDK。
+默认构建无需 Apple 推送密钥或 Cloudflare 账号，支持本地通知和本地实时活动。模拟器可直接使用默认签名设置。真机请按 [本地签名说明](config/README.md) 配置自己的团队和包名。
+
+1. 配置 Java 17、Android SDK 及 [tsnetgo/go.mod](tsnetgo/go.mod) 指定的 Go 版本。首次构建前，在仓库根目录准备移动端工具和 Tsnetgo 框架。
+
+   ```bash
+   version="$(cd tsnetgo && go list -m -f '{{.Version}}' golang.org/x/mobile)"
+   go install "golang.org/x/mobile/cmd/gomobile@$version" "golang.org/x/mobile/cmd/gobind@$version"
+   export PATH="$(go env GOPATH)/bin:$PATH"
+   gomobile init
+   ./gradlew buildTsnetXcframework
+   ```
+
 2. 使用 Xcode 打开 `DeepSeekHarnessMobile.xcodeproj`。
 3. 选择 `DeepSeekHarnessMobile` Scheme 与目标设备。
 4. 构建并运行。Xcode 中的 `Build KMP Framework` 阶段会自动选择并编译对应的 Kotlin/Native framework。
 5. 在应用中扫描 WebUI 配对二维码，或手动输入配对信息。
 
-无需提前手工构建 framework；如需单独生成 Apple Silicon iOS Simulator framework，可执行：
+无需提前手工构建 KMP framework；如需单独生成 Apple Silicon iOS Simulator framework，可执行：
 
 ```bash
 ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64
@@ -417,7 +428,7 @@ adb reverse tcp:3080 tcp:3080
 
 ## 连接与配对
 
-1. 在 DeepSeek Harness 中安装或升级 `dsh-plugin-mobile-gateway`（最低 0.13.4），完整退出并重新启动 `dsh web`：
+1. 在 DeepSeek Harness 中安装或升级 `dsh-plugin-mobile-gateway`（最低 0.14.0），完整退出并重新启动 `dsh web`：
 
    ```bash
    dsh plugin --profile web add dsh-plugin-mobile-gateway@latest
@@ -434,10 +445,11 @@ adb reverse tcp:3080 tcp:3080
 | --- | --- |
 | iOS Simulator | `ws://127.0.0.1:3080/ws/mobile` |
 | Android Emulator + `adb reverse` | `ws://127.0.0.1:3080/ws/mobile` |
-| 同一局域网内的真机 | `ws://<HOST-LAN-IP>:3081/ws/mobile` |
+| 同一局域网内的真机 | `wss://<HOST-LAN-IP>:3081/ws/mobile` |
 | 公网部署 | `wss://<your-domain>/ws/mobile` |
 
 > [!IMPORTANT]
+> 新网关自动生成证书。请从可信管理端重新扫码绑定局域网证书指纹。
 > 真机不能使用 `127.0.0.1` 访问电脑。表中的 `ws://` 仅用于受信任的本地开发环境；公网或不可信网络必须使用 `wss://` 并正确配置 TLS 与设备鉴权。一次性配对 Token 不应写入日志、Issue 或聊天记录。
 
 > [!NOTE]

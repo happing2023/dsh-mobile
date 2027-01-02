@@ -687,6 +687,7 @@ struct GatewayPairingPayload: Codable, Hashable, Sendable {
     var pairingCode: String
     var expiresAt: Double
     var pushKeyId: String?
+    var lanTls: String?
     var gatewayId: String?
     var gatewayName: String?
     var endpoints: [String]?

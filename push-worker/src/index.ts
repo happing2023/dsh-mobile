@@ -20,7 +20,11 @@ export { GatewayVault } from "./vault.ts";
 const reply = (status: number, data?: object) =>
 	new Response(data ? JSON.stringify(data) : null, {
 		status,
-		headers: { "Cache-Control": "no-store", "Content-Type": "application/json" },
+		headers: {
+			...(status === 429 ? { "Retry-After": "60" } : null),
+			"Cache-Control": "no-store",
+			"Content-Type": "application/json",
+		},
 	});
 async function read(request: Request, limit: number) {
 	if (!request.body || Number(request.headers.get("content-length")) > limit) {
@@ -62,10 +66,12 @@ export default {
 		) {
 			return reply(404);
 		}
-		const key = request.headers.get("CF-Connecting-IP") ?? "local";
+		const ip = request.headers.get("CF-Connecting-IP") ?? "local";
+		// Coarse pre-auth ceiling. Independent budgets keep shared NATs usable.
+		const key = route + ":" + ip;
 		if (
 			!(await env.EDGE.limit({ key })).success ||
-			(route !== "/v2/push" && !(await env.ENROLL.limit({ key })).success)
+			!(await env.SURGE.limit({ key: route })).success
 		) {
 			return reply(429);
 		}
@@ -89,6 +95,17 @@ export default {
 				if (!allowed(env, gateway, v) || !(await signed(pub, sig, body))) {
 					return reply(401);
 				}
+				const bucket =
+					v.op === "revoke"
+						? "revoke"
+						: v.event === "progress"
+							? "progress"
+							: v.event === "approval" || v.event === "question"
+								? "action"
+								: "alert";
+				if (!(await env.EDGE.limit({ key: bucket + ":" + gateway })).success) {
+					return reply(429);
+				}
 				return reply(await vault(gateway).execute(gateway, v));
 			}
 			const data: unknown = JSON.parse(body);
@@ -99,6 +116,9 @@ export default {
 				const { gateway, device } = data;
 				if (!matchesEnvironment(env, data.apnsEnvironment) || !hex(gateway) || !hex(device)) {
 					return reply(400);
+				}
+				if (!(await env.ENROLL.limit({ key: "challenge:" + gateway + device })).success) {
+					return reply(429);
 				}
 				return reply(200, { challenge: challenge(env, gateway, device) });
 			}
@@ -114,6 +134,9 @@ export default {
 			const v: unknown = JSON.parse(payload);
 			if (!enrollment(v) || !matchesEnvironment(env, v.apnsEnvironment) || !current(env, v)) {
 				return reply(401);
+			}
+			if (!(await env.ENROLL.limit({ key: "register:" + v.gateway + v.device })).success) {
+				return reply(429);
 			}
 			const subscription = grant(env, v);
 			let publicKey: string | undefined;

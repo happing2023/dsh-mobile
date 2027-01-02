@@ -21,6 +21,11 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
+		5A467232F9EC448E80DF7093 /* PushPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD9F624420814E82B0A12F68 /* PushPreview.swift */; };
+		AA467232F9EC448E80DF7093 /* BotNotificationAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA9F624420814E82B0A12F68 /* BotNotificationAvatar.swift */; };
+		C7281F63AB294AC6AFB14439 /* PushPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD9F624420814E82B0A12F68 /* PushPreview.swift */; };
+		AA281F63AB294AC6AFB14439 /* BotNotificationAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA9F624420814E82B0A12F68 /* BotNotificationAvatar.swift */; };
+		1A7663F962DF4D6BAFDE56DB /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 683046DCEC964254B0DE82F7 /* NotificationService.swift */; };
 		0DC425D67C678AF679BFF15A /* VoiceInputAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 873D1E0F3E1B1B2CB2366B06 /* VoiceInputAdapter.swift */; };
 		10EBA8F511A44135A7B876AC /* TailscaleAccountTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D800EB089E66481480D3C8A0 /* TailscaleAccountTests.swift */; };
 		23CEA1EEABD844569928E9AF /* DeepSeekHarnessMobile/Core/IncomingShareCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEC29931BE6A4F6B9717D84C /* DeepSeekHarnessMobile/Core/IncomingShareCoordinator.swift */; };
@@ -31,6 +36,7 @@
 		3A338F0179124FBAB310F865 /* ActionExtension/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D832F6AE2A3E4C9CA793C2AA /* ActionExtension/Assets.xcassets */; };
 		48857E4314868A4DD9F695EA /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BE407E6C6512836EB108990D /* Foundation.framework */; };
 		580623DD7AA64CB4B43421ED /* ActionExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = A8EDB2282ECE4510A12EBE54 /* ActionExtension.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		D23E322F3D2C4CCF951D0B6E /* NotificationService.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = BCDB57655A894164A6C5E1D4 /* NotificationService.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		5ED39F22065A71FC54D755AC /* AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61A1F439244BA594BF547C92 /* AppStore.swift */; };
 		605DCE79952E970820A95606 /* ConversationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEABECFD00017A6E10B1F4A2 /* ConversationView.swift */; };
 		605DCE79952E970820A95607 /* HumanQuestionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEABECFD00017A6E10B1F4A3 /* HumanQuestionView.swift */; };
@@ -189,6 +195,13 @@
 			remoteGlobalIDString = 00D23AB49D8C477380068BF5;
 			remoteInfo = ActionExtension;
 		};
+		E3DF2EB601354A54907F7FAD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DBC59CB58F3644757A020517 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A6E9E0A6A47E4E1A9C41DE07;
+			remoteInfo = NotificationService;
+		};
 		F1A000000000000000000041 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = DBC59CB58F3644757A020517 /* Project object */;
@@ -208,6 +221,7 @@
 				F1A000000000000000000007 /* AgentLiveActivityWidget.appex in Embed App Extensions */,
 				840D7EE19AE943D1B34629D5 /* ShareExtension.appex in Embed App Extensions */,
 				580623DD7AA64CB4B43421ED /* ActionExtension.appex in Embed App Extensions */,
+				D23E322F3D2C4CCF951D0B6E /* NotificationService.appex in Embed App Extensions */,
 			);
 			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -215,6 +229,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		BD9F624420814E82B0A12F68 /* PushPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService/PushPreview.swift; sourceTree = SOURCE_ROOT; };
+		AA9F624420814E82B0A12F68 /* BotNotificationAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService/BotNotificationAvatar.swift; sourceTree = SOURCE_ROOT; };
+		683046DCEC964254B0DE82F7 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService/NotificationService.swift; sourceTree = SOURCE_ROOT; };
 		0B53A008218F24CA9A4DB4D1 /* GatewayProtocolTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GatewayProtocolTests.swift; sourceTree = "<group>"; };
 		12863E736F832D8F502B94A0 /* Theme.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		152A3874C0D169644C9C7B6D /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -228,6 +245,7 @@
 		65009160A0642089906B54DF /* TrajectoryView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrajectoryView.swift; sourceTree = "<group>"; };
 		65B6B2953247E15BDA40F0BB /* GatewaySwitcherView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GatewaySwitcherView.swift; sourceTree = "<group>"; };
 		75DD9F9C71BD4EB2BF4465C3 /* ActionExtension/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = ActionExtension/Info.plist; sourceTree = SOURCE_ROOT; };
+		E8D140500E1E4FBB9953E46C /* NotificationService/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = NotificationService/Info.plist; sourceTree = SOURCE_ROOT; };
 		77884A70AB3E42DC8B152318 /* ShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		81886703A6C3AB2164852990 /* VoiceInputTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceInputTests.swift; sourceTree = "<group>"; };
 		873D1E0F3E1B1B2CB2366B06 /* VoiceInputAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceInputAdapter.swift; sourceTree = "<group>"; };
@@ -248,6 +266,7 @@
 		A1A0C0000000000000000002 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B5D /* ApprovalRequestView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ApprovalRequestView.swift; sourceTree = "<group>"; };
 		A8EDB2282ECE4510A12EBE54 /* ActionExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; path = ActionExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		BCDB57655A894164A6C5E1D4 /* NotificationService.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; path = NotificationService.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A9A3BDFA7B0949F8BA0B01A6 /* WorkspaceDrawerFeedbackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceDrawerFeedbackTests.swift; sourceTree = "<group>"; };
 		A9DE00230000000000000002 /* DirectPushChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DirectPushChannel.swift; sourceTree = "<group>"; };
 		A9DE00240000000000000002 /* SignedPushEnvironment.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SignedPushEnvironment.swift; sourceTree = "<group>"; };
@@ -347,7 +366,7 @@
 		F1A000000000000000000017 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F1A000000000000000000018 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		F1A000000000000000000019 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
-		F2A000000000000000000001 /* config/Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = config/Debug.xcconfig; sourceTree = SOURCE_ROOT; };
+		F2A000000000000000000001 /* config/Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = config/Signing.xcconfig; sourceTree = SOURCE_ROOT; };
 		F2B000000000000000000002 /* WorkspaceDrawerUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceDrawerUITests.swift; sourceTree = "<group>"; };
 		F2B000000000000000000003 /* DeepSeekHarnessMobileUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DeepSeekHarnessMobileUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		FCF581253EBCFEB43865AB51 /* Glass.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Glass.swift; sourceTree = "<group>"; };
@@ -374,6 +393,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		7588146A51C14491B167B18C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A594267E58D94C30BC0606C8 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -519,10 +545,14 @@
 				F2B000000000000000000004 /* DeepSeekHarnessMobileUITests */,
 				D141C12130786C4D0060BFC5 /* Recovered References */,
 				29A3695466D444A28ED591A0 /* ShareSupport/ShareInbox.swift */,
+				BD9F624420814E82B0A12F68 /* PushPreview.swift */,
+				AA9F624420814E82B0A12F68 /* BotNotificationAvatar.swift */,
+				683046DCEC964254B0DE82F7 /* NotificationService.swift */,
 				EEC29931BE6A4F6B9717D84C /* DeepSeekHarnessMobile/Core/IncomingShareCoordinator.swift */,
 				94588D6D6FA34422B97262F3 /* ShareExtension/ShareViewController.swift */,
 				D832F6AE2A3E4C9CA793C2AA /* ActionExtension/Assets.xcassets */,
 				75DD9F9C71BD4EB2BF4465C3 /* ActionExtension/Info.plist */,
+				E8D140500E1E4FBB9953E46C /* NotificationService/Info.plist */,
 			);
 			sourceTree = "<group>";
 		};
@@ -609,7 +639,7 @@
 		D141C12130786C4D0060BFC5 /* Recovered References */ = {
 			isa = PBXGroup;
 			children = (
-				F2A000000000000000000001 /* config/Debug.xcconfig */,
+				F2A000000000000000000001 /* config/Signing.xcconfig */,
 			);
 			name = "Recovered References";
 			sourceTree = "<group>";
@@ -623,6 +653,7 @@
 				F2B000000000000000000003 /* DeepSeekHarnessMobileUITests.xctest */,
 				77884A70AB3E42DC8B152318 /* ShareExtension.appex */,
 				A8EDB2282ECE4510A12EBE54 /* ActionExtension.appex */,
+				BCDB57655A894164A6C5E1D4 /* NotificationService.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -688,6 +719,23 @@
 			productReference = A8EDB2282ECE4510A12EBE54 /* ActionExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		A6E9E0A6A47E4E1A9C41DE07 /* NotificationService */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 12BC05A871894BD19018F28D /* Build configuration list for PBXNativeTarget "NotificationService" */;
+			buildPhases = (
+				01D045066B8641D6B7F05405 /* Sources */,
+				A594267E58D94C30BC0606C8 /* Frameworks */,
+				66CEAB23C2A94B3783872C22 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = NotificationService;
+			productName = NotificationService;
+			productReference = BCDB57655A894164A6C5E1D4 /* NotificationService.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		660802D096F9D6E6D171BFE5 /* DeepSeekHarnessMobile */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 62C8D12628E44A75D40278DD /* Build configuration list for PBXNativeTarget "DeepSeekHarnessMobile" */;
@@ -706,6 +754,7 @@
 				F1A000000000000000000042 /* PBXTargetDependency */,
 				EE965DA0277E404A9A49499F /* PBXTargetDependency */,
 				D5D6A6CC1E4C4BACAA11F7BE /* PBXTargetDependency */,
+				7D0BC9D5C5534734BF26D393 /* PBXTargetDependency */,
 			);
 			name = DeepSeekHarnessMobile;
 			packageProductDependencies = (
@@ -829,6 +878,7 @@
 				F2B000000000000000000005 /* DeepSeekHarnessMobileUITests */,
 				D15078224A1E478AB02C6DFA /* ShareExtension */,
 				00D23AB49D8C477380068BF5 /* ActionExtension */,
+				A6E9E0A6A47E4E1A9C41DE07 /* NotificationService */,
 			);
 		};
 /* End PBXProject section */
@@ -839,6 +889,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				3A338F0179124FBAB310F865 /* ActionExtension/Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		66CEAB23C2A94B3783872C22 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -985,6 +1042,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		01D045066B8641D6B7F05405 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C7281F63AB294AC6AFB14439 /* PushPreview.swift in Sources */,
+				AA281F63AB294AC6AFB14439 /* BotNotificationAvatar.swift in Sources */,
+				1A7663F962DF4D6BAFDE56DB /* NotificationService.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		83446887BD782B48B6E0170F /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1012,6 +1079,8 @@
 				A9FD00000000000000000001 /* AgentBackgroundKeepAliveManager.swift in Sources */,
 				A9FE00000000000000000001 /* AgentUserNotificationManager.swift in Sources */,
 				A9DE00230000000000000001 /* DirectPushChannel.swift in Sources */,
+				5A467232F9EC448E80DF7093 /* PushPreview.swift in Sources */,
+				AA467232F9EC448E80DF7093 /* BotNotificationAvatar.swift in Sources */,
 				A9DE00240000000000000001 /* SignedPushEnvironment.swift in Sources */,
 				A9FB00000000000000000001 /* GatewayFrameRouter.swift in Sources */,
 				A9FC00000000000000000001 /* KMPSharedAdapter.swift in Sources */,
@@ -1117,6 +1186,11 @@
 			target = 00D23AB49D8C477380068BF5 /* ActionExtension */;
 			targetProxy = ED30D6FF10884A48B8EEEACB /* PBXContainerItemProxy */;
 		};
+		7D0BC9D5C5534734BF26D393 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A6E9E0A6A47E4E1A9C41DE07 /* NotificationService */;
+			targetProxy = E3DF2EB601354A54907F7FAD /* PBXContainerItemProxy */;
+		};
 		DD2CB1177812E5F54629AA43 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = DeepSeekHarnessMobile;
@@ -1138,13 +1212,13 @@
 /* Begin XCBuildConfiguration section */
 		0683B10D5F3342F2AD41DE52 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = F2A000000000000000000001 /* config/Debug.xcconfig */;
+			baseConfigurationReference = F2A000000000000000000001 /* config/Signing.xcconfig */;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = ActionIcon;
-				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
+				CODE_SIGN_ENTITLEMENTS = "$(DSH_SHARE_ENTITLEMENTS)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 53;
+				CURRENT_PROJECT_VERSION = 54;
 				DEVELOPMENT_TEAM = "$(LOCAL_DEVELOPMENT_TEAM)";
 				DSH_SHARE_APP_GROUP = "$(LOCAL_APP_GROUP)";
 				GENERATE_INFOPLIST_FILE = NO;
@@ -1155,8 +1229,36 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.9.3;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(LOCAL_BUNDLE_IDENTIFIER).ActionExtension$(LOCAL_EXTENSION_SUFFIX)";
+				MARKETING_VERSION = 1.10.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(LOCAL_BUNDLE_IDENTIFIER).ActionExtension$(LOCAL_SHARE_SUFFIX)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.10;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		316FD6E454FD435DA32959B5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = F2A000000000000000000001 /* config/Signing.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = "$(DSH_NOTIFICATION_ENTITLEMENTS)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 54;
+				DEVELOPMENT_TEAM = "$(LOCAL_DEVELOPMENT_TEAM)";
+				DSH_SHARE_APP_GROUP = "$(LOCAL_APP_GROUP)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NotificationService/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.10.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(LOCAL_BUNDLE_IDENTIFIER).NotificationService";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1167,7 +1269,7 @@
 		};
 		0DD215C4F718C79148B6B0EE /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = F2A000000000000000000001 /* config/Debug.xcconfig */;
+			baseConfigurationReference = F2A000000000000000000001 /* config/Signing.xcconfig */;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
@@ -1195,16 +1297,16 @@
 		};
 		1B08670CCE6572CDA2FA9254 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = F2A000000000000000000001 /* config/Debug.xcconfig */;
+			baseConfigurationReference = F2A000000000000000000001 /* config/Signing.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_ENTITLEMENTS = DeepSeekHarnessMobile/Resources/PushDebug.entitlements;
+				CODE_SIGN_ENTITLEMENTS = "$(DSH_APP_ENTITLEMENTS)";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 53;
-				DEVELOPMENT_TEAM = T58RY5HUA7;
+				CURRENT_PROJECT_VERSION = 54;
+				DEVELOPMENT_TEAM = "$(LOCAL_DEVELOPMENT_TEAM)";
 				DSH_SHARE_APP_GROUP = "$(LOCAL_APP_GROUP)";
 				"FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]" = (
 					"$(SRCROOT)/shared/build/bin/iosArm64/debugFramework",
@@ -1226,7 +1328,7 @@
 					"@executable_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.9.3;
+				MARKETING_VERSION = 1.10.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
@@ -1247,42 +1349,12 @@
 		};
 		3A8D41C3B603406EB5BF4E3A /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = F2A000000000000000000001 /* config/Debug.xcconfig */;
+			baseConfigurationReference = F2A000000000000000000001 /* config/Signing.xcconfig */;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
+				CODE_SIGN_ENTITLEMENTS = "$(DSH_SHARE_ENTITLEMENTS)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 53;
-				DEVELOPMENT_TEAM = T58RY5HUA7;
-				DSH_SHARE_APP_GROUP = "group.$(LOCAL_BUNDLE_IDENTIFIER)";
-				"DSH_SHARE_APP_GROUP[sdk=iphoneos*]" = group.com.lichaofan.dshmobile.t58ry5hua7;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = ShareExtension/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 1.9.3;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(LOCAL_BUNDLE_IDENTIFIER).ShareExtension";
-				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = "com.lichaofan.dshmobile.ShareExtension-t58ry5hua7";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				SWIFT_VERSION = 5.10;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Release;
-		};
-		455E38E6A6944628B8043C3D /* Debug */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = F2A000000000000000000001 /* config/Debug.xcconfig */;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 53;
+				CURRENT_PROJECT_VERSION = 54;
 				DEVELOPMENT_TEAM = "$(LOCAL_DEVELOPMENT_TEAM)";
 				DSH_SHARE_APP_GROUP = "$(LOCAL_APP_GROUP)";
 				GENERATE_INFOPLIST_FILE = NO;
@@ -1293,8 +1365,36 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.9.3;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(LOCAL_BUNDLE_IDENTIFIER).ShareExtension$(LOCAL_EXTENSION_SUFFIX)";
+				MARKETING_VERSION = 1.10.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(LOCAL_BUNDLE_IDENTIFIER).ShareExtension$(LOCAL_SHARE_SUFFIX)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.10;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		455E38E6A6944628B8043C3D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = F2A000000000000000000001 /* config/Signing.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = "$(DSH_SHARE_ENTITLEMENTS)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 54;
+				DEVELOPMENT_TEAM = "$(LOCAL_DEVELOPMENT_TEAM)";
+				DSH_SHARE_APP_GROUP = "$(LOCAL_APP_GROUP)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ShareExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.10.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(LOCAL_BUNDLE_IDENTIFIER).ShareExtension$(LOCAL_SHARE_SUFFIX)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1305,7 +1405,7 @@
 		};
 		6CEBD593F2F351E87AE7198C /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = F2A000000000000000000001 /* config/Debug.xcconfig */;
+			baseConfigurationReference = F2A000000000000000000001 /* config/Signing.xcconfig */;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
@@ -1455,16 +1555,15 @@
 		};
 		AF55F595B5FD4535AB2F156B /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = F2A000000000000000000001 /* config/Debug.xcconfig */;
+			baseConfigurationReference = F2A000000000000000000001 /* config/Signing.xcconfig */;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = ActionIcon;
-				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
+				CODE_SIGN_ENTITLEMENTS = "$(DSH_SHARE_ENTITLEMENTS)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 53;
-				DEVELOPMENT_TEAM = T58RY5HUA7;
-				DSH_SHARE_APP_GROUP = "group.$(LOCAL_BUNDLE_IDENTIFIER)";
-				"DSH_SHARE_APP_GROUP[sdk=iphoneos*]" = group.com.lichaofan.dshmobile.t58ry5hua7;
+				CURRENT_PROJECT_VERSION = 54;
+				DEVELOPMENT_TEAM = "$(LOCAL_DEVELOPMENT_TEAM)";
+				DSH_SHARE_APP_GROUP = "$(LOCAL_APP_GROUP)";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ActionExtension/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
@@ -1473,9 +1572,36 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.9.3;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(LOCAL_BUNDLE_IDENTIFIER).ActionExtension";
-				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = "com.lichaofan.dshmobile.ActionExtension-t58ry5hua7";
+				MARKETING_VERSION = 1.10.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(LOCAL_BUNDLE_IDENTIFIER).ActionExtension$(LOCAL_SHARE_SUFFIX)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.10;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		97551C410CB2482587E523C1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = F2A000000000000000000001 /* config/Signing.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = "$(DSH_NOTIFICATION_ENTITLEMENTS)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 54;
+				DEVELOPMENT_TEAM = "$(LOCAL_DEVELOPMENT_TEAM)";
+				DSH_SHARE_APP_GROUP = "$(LOCAL_APP_GROUP)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NotificationService/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.10.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(LOCAL_BUNDLE_IDENTIFIER).NotificationService";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1492,12 +1618,12 @@
 		};
 		F1A000000000000000000050 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = F2A000000000000000000001 /* config/Debug.xcconfig */;
+			baseConfigurationReference = F2A000000000000000000001 /* config/Signing.xcconfig */;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 53;
+				CURRENT_PROJECT_VERSION = 54;
 				DEVELOPMENT_TEAM = "$(LOCAL_DEVELOPMENT_TEAM)";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AgentLiveActivityWidget/Info.plist;
@@ -1508,7 +1634,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.9.3;
+				MARKETING_VERSION = 1.10.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(LOCAL_BUNDLE_IDENTIFIER).AgentLiveActivityWidget$(LOCAL_EXTENSION_SUFFIX)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -1521,13 +1647,13 @@
 		};
 		F1A000000000000000000051 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = F2A000000000000000000001 /* config/Debug.xcconfig */;
+			baseConfigurationReference = F2A000000000000000000001 /* config/Signing.xcconfig */;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 53;
-				DEVELOPMENT_TEAM = T58RY5HUA7;
+				CURRENT_PROJECT_VERSION = 54;
+				DEVELOPMENT_TEAM = "$(LOCAL_DEVELOPMENT_TEAM)";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AgentLiveActivityWidget/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
@@ -1537,9 +1663,8 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.9.3;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(LOCAL_BUNDLE_IDENTIFIER).AgentLiveActivityWidget";
-				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = com.lichaofan.dshmobile.AgentLiveActivityWidget;
+				MARKETING_VERSION = 1.10.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(LOCAL_BUNDLE_IDENTIFIER).AgentLiveActivityWidget$(LOCAL_EXTENSION_SUFFIX)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1552,7 +1677,7 @@
 		};
 		F2B000000000000000000009 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = F2A000000000000000000001 /* config/Debug.xcconfig */;
+			baseConfigurationReference = F2A000000000000000000001 /* config/Signing.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = "$(LOCAL_DEVELOPMENT_TEAM)";
@@ -1568,7 +1693,7 @@
 		};
 		F2B00000000000000000000A /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = F2A000000000000000000001 /* config/Debug.xcconfig */;
+			baseConfigurationReference = F2A000000000000000000001 /* config/Signing.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = "$(LOCAL_DEVELOPMENT_TEAM)";
@@ -1584,20 +1709,18 @@
 		};
 		FD30CB375EBC3646AECADEE1 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = F2A000000000000000000001 /* config/Debug.xcconfig */;
+			baseConfigurationReference = F2A000000000000000000001 /* config/Signing.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_ENTITLEMENTS = "DeepSeekHarnessMobile/Resources/$(DSH_RELEASE_ENTITLEMENTS).entitlements";
+				CODE_SIGN_ENTITLEMENTS = "$(DSH_APP_ENTITLEMENTS)";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 53;
+				CURRENT_PROJECT_VERSION = 54;
 				DEPLOYMENT_POSTPROCESSING = YES;
-				DEVELOPMENT_TEAM = T58RY5HUA7;
-				DSH_RELEASE_ENTITLEMENTS = PushProduction;
-				DSH_SHARE_APP_GROUP = "group.$(LOCAL_BUNDLE_IDENTIFIER)";
-				"DSH_SHARE_APP_GROUP[sdk=iphoneos*]" = group.com.lichaofan.dshmobile.t58ry5hua7;
+				DEVELOPMENT_TEAM = "$(LOCAL_DEVELOPMENT_TEAM)";
+				DSH_SHARE_APP_GROUP = "$(LOCAL_APP_GROUP)";
 				"FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]" = (
 					"$(SRCROOT)/shared/build/bin/iosArm64/releaseFramework",
 					"$(SRCROOT)/tsnetgo/build/tsnetgo/Tsnetgo.xcframework/$(TSNETGO_FRAMEWORK_VARIANT)",
@@ -1618,14 +1741,13 @@
 					"@executable_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.9.3;
+				MARKETING_VERSION = 1.10.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
 					Tsnetgo,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(LOCAL_BUNDLE_IDENTIFIER)";
-				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = com.lichaofan.dshmobile;
 				PRODUCT_MODULE_NAME = DeepSeekHarnessMobile;
 				PRODUCT_NAME = DshMobile;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1648,6 +1770,15 @@
 			buildConfigurations = (
 				0683B10D5F3342F2AD41DE52 /* Debug */,
 				AF55F595B5FD4535AB2F156B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		12BC05A871894BD19018F28D /* Build configuration list for PBXNativeTarget "NotificationService" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				316FD6E454FD435DA32959B5 /* Debug */,
+				97551C410CB2482587E523C1 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

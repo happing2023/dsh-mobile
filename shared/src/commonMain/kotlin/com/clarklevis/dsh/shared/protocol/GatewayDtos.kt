@@ -371,7 +371,8 @@ data class GatewayPairingPayload(
     val expiresAt: Double,
     val gatewayId: String? = null,
     val gatewayName: String? = null,
-    val endpoints: List<String>? = null
+    val endpoints: List<String>? = null,
+    val lanTls: String? = null
 ) {
     override fun toString(): String =
         "GatewayPairingPayload(version=$version, publicUrl=<redacted>, " +

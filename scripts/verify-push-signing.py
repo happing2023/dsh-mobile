@@ -1,4 +1,4 @@
-"""核对导出并重签名后的主应用。不能用源文件里的 entitlement 代替。"""
+"""核对导出并重签名后的主应用、通知扩展和共享钥匙串权限。"""
 import argparse
 import plistlib
 import subprocess
@@ -27,7 +27,31 @@ def main():
         parser.error("签名中的应用标识与 Bundle ID 不匹配")
     if production and signed.get("get-task-allow"):
         parser.error("正式包仍允许调试")
-    print(f"{bundle} 的 APNs 和 App Attest 签名符合 {args.environment} 配置")
+    extension = args.app / "PlugIns/NotificationService.appex"
+    if not extension.is_dir():
+        parser.error("缺少加密通知扩展 NotificationService")
+    subprocess.run(["codesign", "--verify", "--strict", str(extension)], check=True)
+    ext_info = plistlib.loads((extension / "Info.plist").read_bytes())
+    ext_signed = plistlib.loads(subprocess.check_output(
+        ["codesign", "-d", "--entitlements", "-", "--xml", str(extension)]
+    ))
+    group = signed["application-identifier"] + ".NotificationService"
+    if (ext_info.get("CFBundleIdentifier") != bundle + ".NotificationService"
+            or ext_signed.get("application-identifier") != group
+            or ext_info.get("NSExtension", {}).get("NSExtensionPointIdentifier") != "com.apple.usernotifications.service"
+            or (production and ext_signed.get("get-task-allow"))):
+        parser.error("加密通知扩展标识或签名不匹配")
+    if not signed.get("com.apple.developer.usernotifications.communication"):
+        parser.error("主应用缺少通信通知权限")
+    avatar_group = info.get("ShareAppGroup")
+    for plist, entitlements in ((info, signed), (ext_info, ext_signed)):
+        if (not avatar_group or plist.get("ShareAppGroup") != avatar_group
+                or avatar_group not in entitlements.get("com.apple.security.application-groups", [])):
+            parser.error("主应用和通知扩展未共享头像缓存目录")
+        if (plist.get("PushPreviewAccessGroup") != group
+                or group not in entitlements.get("keychain-access-groups", [])):
+            parser.error("主应用和通知扩展缺少匹配的共享钥匙串权限")
+    print(f"{bundle} 的 APNs、App Attest 和通知扩展签名符合 {args.environment} 配置")
 
 
 if __name__ == "__main__":

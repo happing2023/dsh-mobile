@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -77,6 +78,9 @@ internal const val NOTIFICATION_PREFERENCES = "agent_user_notifications"
 
 internal class LocalNotificationSettings(context: Context) {
     private val preferences = context.applicationContext.getSharedPreferences(NOTIFICATION_PREFERENCES, Context.MODE_PRIVATE)
+    var botAvatars: Boolean
+        get() = preferences.getBoolean(AgentNotificationPolicy.botAvatarKey, AgentNotificationPolicy.defaultBotAvatars)
+        set(value) { preferences.edit().putBoolean(AgentNotificationPolicy.botAvatarKey, value).apply() }
     var allSessions: Boolean
         get() = preferences.getBoolean(AgentNotificationPolicy.allSessionsKey, AgentNotificationPolicy.defaultAllSessions)
         set(value) { preferences.edit().putBoolean(AgentNotificationPolicy.allSessionsKey, value).apply() }
@@ -200,7 +204,11 @@ internal class AndroidAgentNotificationManager(
         )
     }
 
-    fun notifyBot(gatewayId: String, event: BotNotification) {
+    fun wantsBotAvatar(event: BotNotification): Boolean =
+        event.isChatMessage && localNotifications.botAvatars && localNotifications.masterEnabled &&
+            localNotifications.enabled && !isInForeground()
+
+    fun notifyBot(gatewayId: String, event: BotNotification, avatar: Bitmap? = null) {
         val name = event.chatName.ifBlank { "DS Bot" }
         val title = when (event.kind) {
             "approval" -> R.string.agent_approval_notification_title
@@ -216,6 +224,7 @@ internal class AndroidAgentNotificationManager(
             body = if (event.text.isEmpty()) name else appContext.getString(R.string.agent_question_notification_detail, name, event.text),
             requiresResponse = event.requiresResponse,
             isBot = true,
+            avatar = avatar?.takeIf { wantsBotAvatar(event) },
         )
     }
 
@@ -230,6 +239,7 @@ internal class AndroidAgentNotificationManager(
         body: String,
         requiresResponse: Boolean = false,
         isBot: Boolean = false,
+        avatar: Bitmap? = null,
     ) {
         if (history.contains(identifier)) return
         val enabled = localNotifications.masterEnabled && localNotifications.enabled
@@ -262,6 +272,7 @@ internal class AndroidAgentNotificationManager(
             NotificationCompat
                 .Builder(appContext, CHANNEL_ID)
                 .setSmallIcon(R.drawable.dsh_orca_mark)
+                .apply { if (avatar != null) setLargeIcon(avatar) }
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))

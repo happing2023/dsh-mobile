@@ -174,6 +174,7 @@ class AndroidMultiGatewayStore(private val application: Application) {
         gatewayLocalId = profile?.localId ?: "unpaired",
         expectedGatewayId = profile?.gatewayId,
         trustedEndpoints = profile?.endpoints.orEmpty(),
+        lanTls = profile?.lanTls,
         connectionMethodPreference = profile?.selectedConnectionMethod,
         onIdentity = { frame, _ ->
             if (profile != null) {
@@ -377,7 +378,7 @@ class AndroidMultiGatewayStore(private val application: Application) {
             server = !GatewayIdentity.isLocal(GatewayIdentity.host(endpoints.first()))
         )
         // 二维码更新其中包含的方式，其他方式沿用同一网关的已保存地址；连接成功后再保存。
-        return profile.withPairingEndpoints(endpoints)
+        return profile.withPairingEndpoints(endpoints).copy(lanTls = payload.lanTls ?: profile.lanTls)
     }
 
     fun cancelPairing() {
@@ -487,7 +488,7 @@ class AndroidMultiGatewayStore(private val application: Application) {
         val token = credentials.loadToken("host:${profile.localId}") ?: return
         for (endpoint in profile.connectionEndpoints) {
             currentCoroutineContext().ensureActive()
-            val transport = OkHttpGatewayTransport(clientProvider = {
+            val transport = OkHttpGatewayTransport(lanTls = profile.lanTls, clientProvider = {
                 (application as? DshAndroidApplication)?.routeClient()
                     ?: OkHttpGatewayTransport.defaultClient()
             })

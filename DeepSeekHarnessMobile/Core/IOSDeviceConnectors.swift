@@ -113,7 +113,14 @@ final class IOSDeviceConnectors: NSObject, ObservableObject, CLLocationManagerDe
 
     func isAvailable(_ id: String) -> Bool {
         if id == "alarms" { if #available(iOS 26.0, *) { return true }; return false }
-        return id == "health" ? HKHealthStore.isHealthDataAvailable() : Self.modules.contains { $0.id == id }
+        if id == "health" {
+            #if DSH_HEALTHKIT
+            return HKHealthStore.isHealthDataAvailable()
+            #else
+            return false
+            #endif
+        }
+        return Self.modules.contains { $0.id == id }
     }
     private func tools(for module: String) -> [String] {
         switch module {

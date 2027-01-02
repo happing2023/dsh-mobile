@@ -40,7 +40,9 @@ private struct NotificationSettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @AppStorage(AgentNotificationPolicy.shared.masterKey) private var enabled = true
-    @AppStorage(AgentNotificationPolicy.shared.preferenceKey) private var localEnabled = AgentNotificationPolicy.shared.defaultEnabled
+    @AppStorage(AgentNotificationPolicy.shared.preferenceKey) private var localEnabled = AgentUserNotificationManager.defaultLocal
+    @AppStorage(AgentNotificationPolicy.shared.botAvatarKey, store: BotNotificationAvatar.defaults)
+    private var showBotAvatars = AgentNotificationPolicy.shared.defaultBotAvatars
     @State private var denied = false
     @State private var sending = false
     @State private var result = ""
@@ -77,18 +79,34 @@ private struct NotificationSettingsView: View {
                     Text(notifications.allSessions
                          ? "接收当前主机所有会话的提醒，包括从 Web 端新建的会话。"
                          : "仅接收当前选中会话的提醒，切换会话后订阅随之切换。")
-                    if notifications.allSessions && store.gateway.requiresPushScopeUpgrade {
+                    if !localEnabled && notifications.allSessions && store.gateway.requiresPushScopeUpgrade {
                         Text("当前网关仅支持单会话推送，请更新网关插件。")
                     }
                 }
                 .appFont(SettingsTypography.description)
             }
             Section {
-                Toggle("本地通知", isOn: $localEnabled)
+                Toggle("显示 Bot 头像", isOn: $showBotAvatars)
+                    .accessibilityIdentifier("bot-notification-avatar-switch")
+                    .disabled(!enabled || denied)
+                    .onChange(of: showBotAvatars) { value in
+                        if value { store.prepareBotNotificationAvatars() }
+                    }
+            } footer: {
+                Text("仅在 Bot 对话消息中显示头像，适用于从主机或 App 发起的对话。")
+                    .appFont(SettingsTypography.description)
+            }
+            Section {
+                Toggle("本地通知", isOn: Binding(get: { localEnabled }, set: { value in
+                    sending = false
+                    result = ""
+                    localEnabled = value
+                    notifications.setLocalEnabled(value)
+                }))
                     .accessibilityIdentifier("local-notifications-switch")
                     .disabled(!enabled || denied)
             } footer: {
-                Text("关闭后，App 不再发送本地提醒。已配置的 APNs 远程推送不受影响。")
+                Text("开启后，这台设备只在 App 收到网关消息时提醒。App 退出后无法提醒。关闭后恢复 APNs 推送。")
                     .appFont(SettingsTypography.description)
             }
             Section {
@@ -104,7 +122,7 @@ private struct NotificationSettingsView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .disabled(!enabled || denied || sending)
+                .disabled(!enabled || denied || localEnabled || sending)
                 .accessibilityIdentifier("send-test-notification")
                 Button { showingHelp = true } label: {
                     HStack {
@@ -122,7 +140,7 @@ private struct NotificationSettingsView: View {
                     if !result.isEmpty {
                         Text(verbatim: result).foregroundStyle(.primary).accessibilityIdentifier("push-test-result")
                     }
-                    Text("测试通知仅通过 APNs 发送，不会改用本地通知。")
+                    Text(localEnabled ? "请先关闭本地通知，再测试 APNs 推送。" : "测试通知仅通过 APNs 发送，不会改用本地通知。")
                 }
                 .appFont(SettingsTypography.description)
             }
@@ -161,6 +179,7 @@ private struct NotificationSettingsView: View {
         if denied { openSystemSettings(); return }
         Task {
             await notifications.requestAuthorizationIfNeeded()
+            store.prepareBotNotificationAvatars()
             await checkPermission()
         }
     }

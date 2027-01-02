@@ -3,6 +3,7 @@ import { credential, submit } from "./apns.ts";
 import type { Notice } from "./apns.ts";
 import {
 	storedNotice,
+	validProgress,
 	matchesEnvironment,
 	enrollment,
 	now,
@@ -10,6 +11,7 @@ import {
 	grant,
 	identity,
 	assertion,
+	recoveryMatches,
 	openBinding,
 	seal,
 } from "./auth.ts";
@@ -23,6 +25,7 @@ type Device = {
 	box: string;
 	expires: number;
 	active: string | null;
+	recovery: string | null;
 	activity_until: number | null;
 };
 type Job = {
@@ -46,6 +49,9 @@ export class GatewayVault extends DurableObject<Env> {
 		super(ctx, env);
 		this.sql.exec(`
  CREATE TABLE IF NOT EXISTS devices(id TEXT PRIMARY KEY,device TEXT UNIQUE,pub TEXT,counter INTEGER,box TEXT,expires INTEGER);
+ CREATE TABLE IF NOT EXISTS progress(id TEXT PRIMARY KEY, owner TEXT, created INTEGER);
+ CREATE INDEX IF NOT EXISTS progress_daily ON progress(created);
+ CREATE INDEX IF NOT EXISTS progress_device ON progress(owner,created);
  CREATE TABLE IF NOT EXISTS nonces(id TEXT PRIMARY KEY,expires INTEGER);
  CREATE INDEX IF NOT EXISTS expiry ON nonces(expires);
  CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,owner TEXT,device TEXT,created INTEGER,event TEXT,data TEXT,due INTEGER,attempt INTEGER,status INTEGER);
@@ -53,6 +59,9 @@ export class GatewayVault extends DurableObject<Env> {
  CREATE INDEX IF NOT EXISTS daily ON jobs(created);
  CREATE INDEX IF NOT EXISTS minute ON jobs(device,created);`);
 		const columns = this.sql.exec("PRAGMA table_info(devices)").toArray();
+		if (!columns.some((c) => c.name === "recovery")) {
+			this.sql.exec("ALTER TABLE devices ADD COLUMN recovery TEXT");
+		}
 		if (!columns.some((c) => c.name === "active")) {
 			this.sql.exec(
 				"ALTER TABLE devices ADD COLUMN active TEXT; ALTER TABLE devices ADD COLUMN activity_until INTEGER",
@@ -61,6 +70,11 @@ export class GatewayVault extends DurableObject<Env> {
 	}
 	private get(id: string) {
 		return this.sql.exec<Device>("SELECT * FROM devices WHERE id=?", id).toArray()[0];
+	}
+	private activeCount(t: number) {
+		return Number(
+			this.sql.exec("SELECT count(*) n FROM devices WHERE box<>'' AND expires>?", t).one().n,
+		);
 	}
 	private consume(key: string, t: number) {
 		return (
@@ -100,7 +114,10 @@ export class GatewayVault extends DurableObject<Env> {
 				previous = this.get(id);
 			let count = previous?.counter ?? 0;
 			if (!pub) {
-				if (!previous || previous.pub === "simulator") {
+				if (!previous) {
+					return 410;
+				}
+				if (previous.pub === "simulator") {
 					return 401;
 				}
 				try {
@@ -115,27 +132,47 @@ export class GatewayVault extends DurableObject<Env> {
 			if (!this.consume(hash(v.challenge), t)) {
 				return 409;
 			}
+			const recovery = v.recovery ? hash(v.recovery) : (previous?.recovery ?? null);
 			if (v.snapshot.type === "push-unregister") {
+				if (!previous) {
+					const other = this.sql
+						.exec<Device>("SELECT * FROM devices WHERE device=?", v.device)
+						.toArray()[0];
+					if (!other?.box) {
+						return 200;
+					}
+					if (!recoveryMatches(other.recovery, v.recovery)) {
+						return 409;
+					}
+					this.erase(other.id);
+					return 200;
+				}
 				this.erase(id);
-				this.sql.exec("UPDATE devices SET counter=? WHERE id=?", count, id);
+				this.sql.exec("UPDATE devices SET counter=?,recovery=? WHERE id=?", count, recovery, id);
 				return 200;
 			}
 			if (!previous) {
 				const other = this.sql
 					.exec<Device>("SELECT * FROM devices WHERE device=?", v.device)
 					.toArray()[0];
-				if (other && other.expires > t && other.box) {
+				if (
+					other &&
+					other.expires > t &&
+					other.box &&
+					!recoveryMatches(other.recovery, v.recovery)
+				) {
 					return 409;
 				}
 				if (other) {
+					this.erase(other.id);
 					this.sql.exec("DELETE FROM devices WHERE id=?", other.id);
 				}
-				if (Number(this.sql.exec("SELECT count(*) n FROM devices").one().n) >= 64) {
-					return 429;
-				}
+			}
+			if ((!previous?.box || previous.expires <= t) && this.activeCount(t) >= 64) {
+				return 429;
 			}
 			this.sql.exec(
-				"INSERT OR REPLACE INTO devices(id,device,pub,counter,box,expires,active,activity_until) VALUES(?,?,?,?,?,?,?,?)",
+				"INSERT OR REPLACE INTO devices(id,device,pub,counter,box,expires,active,activity_until,recovery) VALUES(?,?,?,?,?,?,?,?,?)",
 				id,
 				v.device,
 				pub,
@@ -144,6 +181,7 @@ export class GatewayVault extends DurableObject<Env> {
 				t + 30 * day,
 				hash(grant(this.env, v)),
 				v.snapshot.activityToken ? t + 8 * 3600 : null,
+				recovery,
 			);
 			return 200;
 		});
@@ -162,6 +200,9 @@ export class GatewayVault extends DurableObject<Env> {
 		}
 		const id = d.id,
 			job = hash(JSON.stringify([id, v.sessionId, v.eventId]));
+		if (v.op === "send" && v.event === "progress") {
+			return this.updateProgress(d, gateway, v, job);
+		}
 		const result = this.ctx.storage.transactionSync(() => {
 			const t = now();
 			if (v.op === "revoke") {
@@ -193,11 +234,22 @@ export class GatewayVault extends DurableObject<Env> {
 					t - 60,
 				)
 				.one();
-			if (stats.n >= 10 || (v.event === "test" && stats.last !== null && stats.last > t - 10)) {
+			const action = v.event === "approval" || v.event === "question";
+			if (
+				stats.n >= (action ? 15 : 10) ||
+				(v.event === "test" && stats.last !== null && stats.last > t - 10)
+			) {
 				return 429;
 			}
+			// Reserve headroom for questions/approvals, even after a fan-out of completions.
+			const budget = action ? 360 : 300;
+			const perDevice = this.sql
+				.exec("SELECT count(*) n FROM jobs WHERE device=? AND created>?", v.device, t - day)
+				.one().n;
+			const total = this.sql.exec("SELECT count(*) n FROM jobs WHERE created>?", t - day).one().n;
 			if (
-				Number(this.sql.exec("SELECT count(*) n FROM jobs WHERE created>?", t - day).one().n) >= 300
+				Number(perDevice) >= budget ||
+				Number(total) >= budget * Math.min(10, this.activeCount(t))
 			) {
 				return 429;
 			}
@@ -210,6 +262,7 @@ export class GatewayVault extends DurableObject<Env> {
 				event: v.event,
 				eventId: v.eventId,
 				timestamp: t,
+				preview: v.preview,
 			});
 			this.sql.exec(
 				"INSERT OR REPLACE INTO jobs VALUES(?,?,?,?,?,?,?,0,202)",
@@ -228,6 +281,83 @@ export class GatewayVault extends DurableObject<Env> {
 		}
 		await this.wake(now() + 15);
 		return this.deliver(job);
+	}
+	// Progress is replaceable. Never store payloads or retry an obsolete stage as an alert.
+	private async updateProgress(d: Device, gateway: string, v: Command, job: string) {
+		const t = now(),
+			b = openBinding(this.env, d.id, d.box);
+		if (!validProgress(v.progress) || Math.abs(v.timestamp - t) > 20) {
+			return 400;
+		}
+		if (
+			!b.activityToken ||
+			(d.activity_until ?? 0) <= t ||
+			(b.activitySessionId ?? b.sessionId) !== v.sessionId
+		) {
+			return 205;
+		}
+		const status = this.ctx.storage.transactionSync(() => {
+			if (
+				this.sql.exec("SELECT 1 FROM nonces WHERE id=? AND expires>?", v.nonce, t).toArray().length
+			) {
+				return 409;
+			}
+			if (this.sql.exec("SELECT 1 FROM progress WHERE id=?", job).toArray().length) {
+				return 204;
+			}
+			if (
+				this.sql.exec("SELECT 1 FROM progress WHERE owner=? AND created>?", d.id, t - 15).toArray()
+					.length ||
+				Number(this.sql.exec("SELECT count(*) n FROM progress WHERE created>?", t - day).one().n) >=
+					2000
+			) {
+				return 429;
+			}
+			if (!this.consume(v.nonce, t)) {
+				return 409;
+			}
+			this.sql.exec("INSERT INTO progress VALUES(?,?,?)", job, d.id, t);
+			return 0;
+		});
+		if (status) {
+			return status;
+		}
+		await this.wake(t + 300);
+		const jwt = await credential(this.env, t);
+		if (this.get(d.id)?.box !== d.box || (d.activity_until ?? 0) <= now()) {
+			return 205;
+		}
+		const code = await submit(
+			{
+				gatewayId: gateway,
+				deviceToken: b.deviceToken,
+				activityToken: b.activityToken,
+				profileId: b.profileId,
+				sessionId: v.sessionId,
+				eventId: v.eventId,
+				event: "progress",
+				timestamp: t,
+				progress: v.progress,
+			},
+			jwt,
+			this.env.APNS_BUNDLE_ID,
+			true,
+			fetch,
+			this.env.APNS_ENVIRONMENT,
+		);
+		if (code === 410) {
+			if (this.get(d.id)?.box === d.box) {
+				delete b.activityToken;
+				delete b.activitySessionId;
+				this.sql.exec(
+					"UPDATE devices SET box=?,activity_until=NULL WHERE id=?",
+					seal(this.env, d.id, b),
+					d.id,
+				);
+			}
+			return 205;
+		}
+		return code === 200 ? 204 : code === 429 ? 429 : 502;
 	}
 	private async deliver(job: string) {
 		const row = this.sql
@@ -299,7 +429,11 @@ export class GatewayVault extends DurableObject<Env> {
 							fetch,
 							this.env.APNS_ENVIRONMENT,
 						);
-						if (code === 410 && this.get(d.id)?.box === d.box) {
+						if (
+							(code === 410 ||
+								(code === 200 && (notice.event === "completed" || notice.event === "failed"))) &&
+							this.get(d.id)?.box === d.box
+						) {
 							delete b.activityToken;
 							delete b.activitySessionId;
 							this.sql.exec(
@@ -336,6 +470,7 @@ export class GatewayVault extends DurableObject<Env> {
 		const t = now();
 		this.sql.exec("DELETE FROM nonces WHERE expires<=?", t);
 		this.sql.exec("DELETE FROM jobs WHERE created<=?", t - day);
+		this.sql.exec("DELETE FROM progress WHERE created<=?", t - day);
 		this.sql.exec(
 			"UPDATE devices SET box='',active=NULL,activity_until=NULL WHERE expires<=? AND box<>''",
 			t,
@@ -363,7 +498,7 @@ export class GatewayVault extends DurableObject<Env> {
 		const next = this.sql
 			.exec<{ t: number | null }>(`SELECT min(t) t FROM (
  SELECT min(due) t FROM jobs UNION ALL SELECT min(expires) FROM nonces UNION ALL
- SELECT min(activity_until) FROM devices UNION ALL SELECT min(created)+86400 FROM jobs UNION ALL SELECT min(expires+CASE WHEN box='' THEN 2592000 ELSE 0 END) FROM devices)`)
+ SELECT min(activity_until) FROM devices UNION ALL SELECT min(created)+86400 FROM (SELECT min(created) created FROM progress UNION ALL SELECT min(created) FROM jobs) UNION ALL SELECT min(expires+CASE WHEN box='' THEN 2592000 ELSE 0 END) FROM devices)`)
 			.one().t;
 		if (next !== null) {
 			await this.wake(Math.max(next, now() + 1));

@@ -1,0 +1,6 @@
+// 由官方维护者在 Local.xcconfig 中显式引入。Apple 签名和服务端验证仍是必需的。
+DSH_APP_ENTITLEMENTS[config=Debug] = DeepSeekHarnessMobile/Resources/PushDebug.entitlements
+DSH_APP_ENTITLEMENTS[config=Release] = DeepSeekHarnessMobile/Resources/PushProduction.entitlements
+DSH_SHARE_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements
+DSH_NOTIFICATION_ENTITLEMENTS = NotificationService/NotificationService.entitlements
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) DSH_OFFICIAL_PUSH DSH_HEALTHKIT

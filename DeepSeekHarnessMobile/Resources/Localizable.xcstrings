@@ -2246,6 +2246,23 @@
         }
       }
     },
+    "Apple 已受理，请查看通知中心。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple accepted the request. Check Notification Center."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple がリクエストを受け付けました。通知センターをご確認ください。"
+          }
+        }
+      }
+    },
     "assistant.generationCancelled" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10071,6 +10088,23 @@
         }
       }
     },
+    "WARN APNs 旧配对缺少推送公钥指纹，请在可信环境重新扫描该网关的配对码" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WARN APNs The old pairing has no push key fingerprint. Scan this gateway’s pairing code again in a trusted environment."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WARN APNs 以前のペアリングにはプッシュ公開鍵のフィンガープリントがありません。信頼できる環境でこのゲートウェイのペアリングコードを再度スキャンしてください。"
+          }
+        }
+      }
+    },
     "WebSocket 尚未连接，无法加载历史记录" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -11732,6 +11766,22 @@
         }
       }
     },
+    "仅在 Bot 对话消息中显示头像，适用于从主机或 App 发起的对话。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show avatars only for Bot messages in conversations started on the host or in the app."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホストまたはアプリで開始した Bot との会話のメッセージにのみアイコンを表示します。"
+          }
+        }
+      }
+    },
     "仅授权本次操作" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11745,6 +11795,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今回の操作のみ許可"
+          }
+        }
+      }
+    },
+    "仅接收当前选中会话的提醒，切换会话后订阅随之切换。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receive alerts only for the selected session. The subscription follows your selection."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択中のセッションの通知のみを受け取ります。セッションを切り替えると購読先も切り替わります。"
           }
         }
       }
@@ -13214,6 +13281,23 @@
         }
       }
     },
+    "全会话订阅" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All sessions"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのセッション"
+          }
+        }
+      }
+    },
     "全屏查看" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -13578,23 +13662,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "サイドバーを閉じる"
-          }
-        }
-      }
-    },
-    "关闭后，App 不再发送本地提醒。已配置的 APNs 远程推送不受影响。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turning this off stops local alerts. Configured APNs push notifications are unaffected."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "オフにすると、アプリからのローカル通知が停止します。設定済みの APNs プッシュ通知には影響しません。"
           }
         }
       }
@@ -15345,6 +15412,23 @@
         }
       }
     },
+    "单会话订阅" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selected session"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択中のセッション"
+          }
+        }
+      }
+    },
     "单选题只能选择一个选项，且不能同时填写自定义答案。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -15706,6 +15790,23 @@
         }
       }
     },
+    "发送测试通知" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send test notification"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テスト通知を送信"
+          }
+        }
+      }
+    },
     "发送消息" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -15752,6 +15853,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "送信確認がタイムアウトしました。キューの状態を確認してから再試行してください。"
+          }
+        }
+      }
+    },
+    "发送过于频繁，请在 10 秒后重试。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please wait 10 seconds before trying again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 秒後に再試行してください。"
           }
         }
       }
@@ -16298,6 +16416,23 @@
         }
       }
     },
+    "启用后可接收智能体提醒。远程推送需要已配置的网关和 Apple 推送服务。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receive agent alerts. Remote notifications require a configured gateway and Apple Push Notification service."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントの通知を受け取ります。リモート通知にはゲートウェイの設定と Apple Push Notification サービスが必要です。"
+          }
+        }
+      }
+    },
     "启用智能体团队协作" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16311,6 +16446,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "启用智能体团队协作"
+          }
+        }
+      }
+    },
+    "启用通知" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable notifications"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知を有効にする"
           }
         }
       }
@@ -19304,6 +19456,23 @@
         }
       }
     },
+    "已收到 APNs 测试通知。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "APNs test notification received."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "APNs テスト通知を受信しました。"
+          }
+        }
+      }
+    },
     "已收起" : {
       "localizations" : {
         "en" : {
@@ -19964,6 +20133,23 @@
         }
       }
     },
+    "开启后，这台设备只在 App 收到网关消息时提醒。App 退出后无法提醒。关闭后恢复 APNs 推送。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When on, alerts on this device require the app to receive gateway messages. Alerts stop when you quit the app. Turn off to resume APNs."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンにすると、この端末ではアプリがゲートウェイからメッセージを受信したときだけ通知します。アプリ終了後は通知されません。オフにすると APNs が再開します。"
+          }
+        }
+      }
+    },
     "开启隐私前，请为此 Bot 设置独立的工作文件夹。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -20188,6 +20374,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "現在のホスト：%@。ホストを切り替え"
+          }
+        }
+      }
+    },
+    "当前主机与配置的推送网关不匹配。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This host does not match the configured push gateway."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在のホストが設定済みのプッシュゲートウェイと一致しません。"
           }
         }
       }
@@ -20702,6 +20905,23 @@
         }
       }
     },
+    "当前网关仅支持单会话推送，请更新网关插件。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This gateway supports push for one session only. Update the gateway plugin."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在のゲートウェイは単一セッションのプッシュ通知のみ対応しています。プラグインを更新してください。"
+          }
+        }
+      }
+    },
     "当前网关暂不支持文件改动查询。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -20829,6 +21049,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前账号"
+          }
+        }
+      }
+    },
+    "当前连接不支持测试推送。请检查网关版本和推送服务配置，然后重新连接。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test pushes are unavailable on this connection. Check the gateway version and push configuration, then reconnect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この接続ではテスト通知を送信できません。ゲートウェイのバージョンとプッシュ通知の設定を確認し、再接続してください。"
           }
         }
       }
@@ -21635,6 +21872,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开系统权限设置"
+          }
+        }
+      }
+    },
+    "打开系统通知设置" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open notification settings"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システムの通知設定を開く"
           }
         }
       }
@@ -22510,6 +22764,40 @@
         }
       }
     },
+    "接收当前主机所有会话的提醒，包括从 Web 端新建的会话。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receive alerts from all sessions on this host, including new sessions started on the web."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web で新しく開始したものを含め、このホストのすべてのセッションの通知を受け取ります。"
+          }
+        }
+      }
+    },
+    "接收提醒遇到问题？" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Having trouble receiving alerts?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知が届かない場合"
+          }
+        }
+      }
+    },
     "接收速率" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -22722,6 +23010,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "推奨"
+          }
+        }
+      }
+    },
+    "推送令牌已过期，请重试。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push token expired. Please try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プッシュトークンの有効期限が切れました。再試行してください。"
+          }
+        }
+      }
+    },
+    "推送服务未能发送通知，请检查网关配置。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The push service could not send the notification. Check the gateway configuration."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プッシュ通知を送信できませんでした。ゲートウェイ設定を確認してください。"
           }
         }
       }
@@ -23637,6 +23959,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "これらの質問を破棄しますか？"
+          }
+        }
+      }
+    },
+    "故障排查" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Troubleshooting"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トラブルシューティング"
           }
         }
       }
@@ -24589,6 +24928,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法处理图片"
+          }
+        }
+      }
+    },
+    "无法安全发送推送令牌。请检查局域网推送密钥和网关版本，或改用 WSS。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to send the push token securely. Check the LAN push key and gateway version, or use WSS."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プッシュトークンを安全に送信できません。LAN のプッシュ通知用の鍵とゲートウェイのバージョンを確認するか、WSS を使用してください。"
           }
         }
       }
@@ -25569,6 +25925,23 @@
         }
       }
     },
+    "显示 Bot 头像" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Bot avatars"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot のアイコンを表示"
+          }
+        }
+      }
+    },
     "显示主机的电脑操控开关状态。每个 Bot 的授权可在 DS Bot 网页端管理。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -26393,6 +26766,23 @@
         }
       }
     },
+    "未收到网关确认，请检查连接后重试。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No confirmation from the gateway. Check the connection and try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゲートウェイの応答がありません。接続を確認して再試行してください。"
+          }
+        }
+      }
+    },
     "未收到网关确认，请检查连接并重新注册。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -26547,6 +26937,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未能播放所选歌曲，请检查 Apple Music 订阅、网络和歌曲可用性。"
+          }
+        }
+      }
+    },
+    "未能登记推送令牌，请检查连接后重试。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not register the push token. Check your connection and try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プッシュトークンを登録できません。接続を確認して再試行してください。"
           }
         }
       }
@@ -26849,516 +27256,6 @@
         }
       }
     },
-    "订阅范围" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subscription scope"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "購読範囲"
-          }
-        }
-      }
-    },
-    "单会话订阅" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Selected session"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選択中のセッション"
-          }
-        }
-      }
-    },
-    "全会话订阅" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All sessions"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すべてのセッション"
-          }
-        }
-      }
-    },
-    "接收当前主机所有会话的提醒，包括从 Web 端新建的会话。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Receive alerts from all sessions on this host, including new sessions started on the web."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Web で新しく開始したものを含め、このホストのすべてのセッションの通知を受け取ります。"
-          }
-        }
-      }
-    },
-    "仅接收当前选中会话的提醒，切换会话后订阅随之切换。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Receive alerts only for the selected session. The subscription follows your selection."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選択中のセッションの通知のみを受け取ります。セッションを切り替えると購読先も切り替わります。"
-          }
-        }
-      }
-    },
-    "当前网关仅支持单会话推送，请更新网关插件。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This gateway supports push for one session only. Update the gateway plugin."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "現在のゲートウェイは単一セッションのプッシュ通知のみ対応しています。プラグインを更新してください。"
-          }
-        }
-      }
-    },
-    "启用通知" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable notifications"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通知を有効にする"
-          }
-        }
-      }
-    },
-    "打开系统通知设置" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open notification settings"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "システムの通知設定を開く"
-          }
-        }
-      }
-    },
-    "请在系统设置中允许通知。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow notifications in system settings."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "システム設定で通知を許可してください。"
-          }
-        }
-      }
-    },
-    "启用后可接收智能体提醒。远程推送需要已配置的网关和 Apple 推送服务。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Receive agent alerts. Remote notifications require a configured gateway and Apple Push Notification service."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "エージェントの通知を受け取ります。リモート通知にはゲートウェイの設定と Apple Push Notification サービスが必要です。"
-          }
-        }
-      }
-    },
-    "发送测试通知" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Send test notification"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "テスト通知を送信"
-          }
-        }
-      }
-    },
-    "故障排查" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Troubleshooting"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "トラブルシューティング"
-          }
-        }
-      }
-    },
-    "接收提醒遇到问题？" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Having trouble receiving alerts?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通知が届かない場合"
-          }
-        }
-      }
-    },
-    "测试通知仅通过 APNs 发送，不会改用本地通知。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tests use APNs only. No local alert is sent."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "テスト通知は APNs でのみ送信されます。ローカル通知は使用しません。"
-          }
-        }
-      }
-    },
-    "通知" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notifications"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通知"
-          }
-        }
-      }
-    },
-    "请允许系统通知并检查专注模式。调试版连接支持推送的已配对网关后会自动注册。局域网 WS 还需配置推送加密。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow notifications and check Focus. Debug builds register automatically with paired gateways that support push. LAN connections over WS also require push encryption."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通知の許可と集中モードを確認してください。デバッグ版では、プッシュ通知対応のペアリング済みゲートウェイに接続すると自動登録されます。LAN の WS 接続にはプッシュ通知の暗号化も必要です。"
-          }
-        }
-      }
-    },
-    "请先启用通知。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable notifications first."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先に通知を有効にしてください。"
-          }
-        }
-      }
-    },
-    "请先连接已配对的网关。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connect to a paired gateway first."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先にペアリング済みのゲートウェイに接続してください。"
-          }
-        }
-      }
-    },
-    "当前连接不支持测试推送。请检查网关版本和推送服务配置，然后重新连接。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Test pushes are unavailable on this connection. Check the gateway version and push configuration, then reconnect."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この接続ではテスト通知を送信できません。ゲートウェイのバージョンとプッシュ通知の設定を確認し、再接続してください。"
-          }
-        }
-      }
-    },
-    "无法安全发送推送令牌。请检查局域网推送密钥和网关版本，或改用 WSS。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unable to send the push token securely. Check the LAN push key and gateway version, or use WSS."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プッシュトークンを安全に送信できません。LAN のプッシュ通知用の鍵とゲートウェイのバージョンを確認するか、WSS を使用してください。"
-          }
-        }
-      }
-    },
-    "当前主机与配置的推送网关不匹配。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This host does not match the configured push gateway."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "現在のホストが設定済みのプッシュゲートウェイと一致しません。"
-          }
-        }
-      }
-    },
-    "未能登记推送令牌，请检查连接后重试。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not register the push token. Check your connection and try again."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プッシュトークンを登録できません。接続を確認して再試行してください。"
-          }
-        }
-      }
-    },
-    "已收到 APNs 测试通知。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "APNs test notification received."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "APNs テスト通知を受信しました。"
-          }
-        }
-      }
-    },
-    "发送过于频繁，请在 10 秒后重试。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Please wait 10 seconds before trying again."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "10 秒後に再試行してください。"
-          }
-        }
-      }
-    },
-    "推送令牌已过期，请重试。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Push token expired. Please try again."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プッシュトークンの有効期限が切れました。再試行してください。"
-          }
-        }
-      }
-    },
-    "推送服务未能发送通知，请检查网关配置。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The push service could not send the notification. Check the gateway configuration."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プッシュ通知を送信できませんでした。ゲートウェイ設定を確認してください。"
-          }
-        }
-      }
-    },
-    "Apple 已受理，请查看通知中心。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple accepted the request. Check Notification Center."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple がリクエストを受け付けました。通知センターをご確認ください。"
-          }
-        }
-      }
-    },
-    "未收到网关确认，请检查连接后重试。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No confirmation from the gateway. Check the connection and try again."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ゲートウェイの応答がありません。接続を確認して再試行してください。"
-          }
-        }
-      }
-    },
-    "此版本暂未接入 APNs，请使用沙盒调试版。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "APNs is unavailable in this build. Use the sandbox debug build."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このバージョンは APNs に対応していません。サンドボックスのデバッグ版をご利用ください。"
-          }
-        }
-      }
-    },
-    "本地通知" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Local notifications"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ローカル通知"
-          }
-        }
-      }
-    },
     "本地缓存片段" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27378,6 +27275,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本地缓存片段"
+          }
+        }
+      }
+    },
+    "本地通知" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local notifications"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ローカル通知"
           }
         }
       }
@@ -29816,6 +29730,23 @@
         }
       }
     },
+    "此版本暂未接入 APNs，请使用沙盒调试版。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "APNs is unavailable in this build. Use the sandbox debug build."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このバージョンは APNs に対応していません。サンドボックスのデバッグ版をご利用ください。"
+          }
+        }
+      }
+    },
     "此目录为空" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30450,6 +30381,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ライト"
+          }
+        }
+      }
+    },
+    "测试通知仅通过 APNs 发送，不会改用本地通知。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tests use APNs only. No local alert is sent."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テスト通知は APNs でのみ送信されます。ローカル通知は使用しません。"
           }
         }
       }
@@ -34142,6 +34090,23 @@
         }
       }
     },
+    "订阅范围" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subscription scope"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購読範囲"
+          }
+        }
+      }
+    },
     "让助理按时替你做事。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -34687,6 +34652,23 @@
         }
       }
     },
+    "请允许系统通知并检查专注模式。调试版连接支持推送的已配对网关后会自动注册。局域网 WS 还需配置推送加密。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow notifications and check Focus. Debug builds register automatically with paired gateways that support push. LAN connections over WS also require push encryption."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知の許可と集中モードを確認してください。デバッグ版では、プッシュ通知対応のペアリング済みゲートウェイに接続すると自動登録されます。LAN の WS 接続にはプッシュ通知の暗号化も必要です。"
+          }
+        }
+      }
+    },
     "请允许访问 Apple Music 后再播放。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -34717,6 +34699,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "先にパソコンの操作を止めてください。"
+          }
+        }
+      }
+    },
+    "请先关闭本地通知，再测试 APNs 推送。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off local notifications to test APNs."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "APNs をテストするにはローカル通知をオフにしてください。"
+          }
+        }
+      }
+    },
+    "请先启用通知。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable notifications first."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先に通知を有効にしてください。"
           }
         }
       }
@@ -34791,6 +34807,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "先に DeepSeek Harness に接続してください"
+          }
+        }
+      }
+    },
+    "请先连接已配对的网关。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to a paired gateway first."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先にペアリング済みのゲートウェイに接続してください。"
           }
         }
       }
@@ -34945,6 +34978,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "設定で写真の追加を許可してから、もう一度お試しください。"
+          }
+        }
+      }
+    },
+    "请在系统设置中允许通知。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow notifications in system settings."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム設定で通知を許可してください。"
           }
         }
       }
@@ -37393,6 +37443,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "段階的に調査中"
+          }
+        }
+      }
+    },
+    "通知" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知"
           }
         }
       }

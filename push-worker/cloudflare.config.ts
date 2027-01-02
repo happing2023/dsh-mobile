@@ -18,7 +18,11 @@ export default defineConfig(({ mode }) => {
 				APNS_ENVIRONMENT: bindings.text(production ? "production" : "sandbox"),
 				EDGE: bindings.rateLimit({
 					namespace: production ? "2203" : "2103",
-					simple: { limit: 120, period: 60 },
+					simple: { limit: 600, period: 60 },
+				}),
+				SURGE: bindings.rateLimit({
+					namespace: production ? "2205" : "2105",
+					simple: { limit: 3000, period: 60 },
 				}),
 				ENROLL: bindings.rateLimit({
 					namespace: production ? "2204" : "2104",

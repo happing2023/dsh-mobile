@@ -1010,8 +1010,20 @@ final class AppStore: ObservableObject {
     private let turnTiming = SharedTurnTimingStore()
     private let agentNotifications: AgentUserNotificationManager
     private var pushSubscription: AnyCancellable?
+    var pushRemoteDevice: String?
+    private var offlinePushScope: AnyCancellable?
+
+    private func revokeOfflinePush() {
+        DirectPushChannel.revokeOffline(gateway: gateway.pushKeyId, remoteDevice: pushRemoteDevice)
+    }
+
+    func prepareBotNotificationAvatars() {
+        guard gateway.supportsBots, agentNotifications.notificationsEnabled, BotNotificationAvatar.enabled else { return }
+        botMode.prepareNotificationAvatars()
+    }
 
     private func configurePush(_ hello: GatewayHelloPayload) {
+        prepareBotNotificationAvatars()
         pushSubscription = nil
         guard gateway.permitsPushRegistration else { return }
         // 已授权设备在配对和重连时自动登记，无需打开通知页或发送测试。
@@ -1020,8 +1032,9 @@ final class AppStore: ObservableObject {
             .combineLatest(agentNotifications.$activityToken, $selectedSessionId, agentNotifications.$allSessions)
             .compactMap { [profile = gatewayLocalID, capabilities = hello.capabilities, weak agentNotifications] token, activity, session, all -> String? in
                 // 冷启动时 APNs 回调尚未到达，不能把空值当作退订。
-                if token == nil, agentNotifications?.notificationsEnabled == true,
-                   agentNotifications?.authorizationDenied != true { return nil }
+                guard let agentNotifications else { return nil }
+                guard agentNotifications.remoteNotificationsEnabled else { return GatewayPush.shared.unregister() }
+                if token == nil, !agentNotifications.authorizationDenied { return nil }
                 return GatewayPush.shared.subscription(profileId: profile, sessionId: session, deviceToken: token,
                     activitySessionId: activity?.profileID == profile ? activity?.sessionID : nil,
                     activityToken: activity?.token, allSessions: all, capabilities: capabilities)
@@ -1032,14 +1045,8 @@ final class AppStore: ObservableObject {
             }
     }
 
-    private func acknowledgePush(_ session: String, _ event: String) {
-        // ACK 会取消网关待发的 APNs。关闭本地提醒时保留远程投递。
-        guard agentNotifications.localNotificationsEnabled, pushSubscription != nil,
-              gateway.permitsPushRegistration else { return }
-        gateway.sendPush(GatewayPush.shared.acknowledge(sessionId: session, eventId: event))
-    }
-
     private func stopPush() {
+        revokeOfflinePush()
         guard pushSubscription != nil else { return }
         pushSubscription = nil
         gateway.endPushRegistrationBeforeDisconnect()
@@ -1225,6 +1232,14 @@ final class AppStore: ObservableObject {
         gateway.onConnectionFailure = { [weak self] detail in
             self?.handleConnectionFailure(detail)
         }
+        // 缩小范围时记录撤销意图。在线更新成功会覆盖旧授权，断线或更新失败时仍可单独撤销。
+        offlinePushScope = self.agentNotifications.$allSessions.combineLatest($selectedSessionId)
+            .map { all, session in all ? "*" : "session:" + (session ?? "") }
+            .removeDuplicates().dropFirst()
+            .sink { [weak self] scope in
+                guard let self, scope != "*" else { return }
+                self.revokeOfflinePush()
+            }
         gateway.onConnectionInvalidated = { [weak self] in
             self?.pushSubscription = nil
             self?.teamStore.modeConnectionLost()
@@ -1251,7 +1266,9 @@ final class AppStore: ObservableObject {
         }
         self.backgroundExecutionController.onKeepAlivePulse = { [weak self] in
             if self?.gateway.state.isConnected == true { self?.gateway.ping() }
-            AgentLiveActivityManager.shared.refreshActiveActivities()
+            // 断线后由 APNs 接管，不用旧的本地快照覆盖远程进度。
+            guard let self, gateway.receivesConversationEvents, let session = selectedSessionId else { return }
+            AgentLiveActivityManager.shared.refreshActiveActivities(gatewayID: gatewayLocalID, sessionID: session)
         }
     }
 
@@ -1622,8 +1639,9 @@ final class AppStore: ObservableObject {
     }
 
     /// 废弃整个业务容器，旧异步工作最多只能触达已断开的旧 GatewayClient。
-    func deactivateGateway() {
-        stopPush()
+    func deactivateGateway(revokePush: Bool = true) {
+        offlinePushScope = nil
+        if revokePush { stopPush() } else { pushSubscription = nil }
         offlineCatalogActive = false
         offlineCatalogRestoreTask?.cancel()
         offlineCatalogWriteTask?.cancel()
@@ -4641,7 +4659,6 @@ final class AppStore: ObservableObject {
     private func handleQuestionRoute(_ route: GatewayQuestionRoute) {
         switch route {
         case .requested(let request, let sessionID, let preview, let replay):
-            acknowledgePush(request.sessionId, request.rpcId)
             dispatchQuestionIntent(.requestReceived(request))
             agentNotifications.notifyQuestionRequired(
                 gatewayID: gatewayLocalID,
@@ -4728,7 +4745,6 @@ final class AppStore: ObservableObject {
                 "router requested replay=\(request.replay) isNew=\(isNewRequest) " +
                 "selectedMatch=\(selectedSessionId == request.sessionId) pendingBefore=\(pendingApprovalRequests.count)"
             )
-            acknowledgePush(request.sessionId, request.rpcId)
             dispatchApprovalIntent(.requestReceived(request))
             AgentLiveActivityManager.shared.awaitingApproval(
                 gatewayID: gatewayLocalID,
@@ -5489,7 +5505,6 @@ final class AppStore: ObservableObject {
                 failed: failed,
                 sourceLabel: liveActivitySourceLabel(for: record.sessionId)
             )
-            acknowledgePush(record.sessionId, record.id)
             agentNotifications.notifyExecutionEnded(
                 gatewayID: gatewayLocalID,
                 eventID: record.id,

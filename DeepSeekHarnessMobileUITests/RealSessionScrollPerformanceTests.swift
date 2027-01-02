@@ -25,6 +25,7 @@ final class RealSessionScrollPerformanceTests: XCTestCase {
             app.launch()
             XCTAssertTrue(app.staticTexts["已连接"].waitForExistence(timeout: 20), "需要真实网关连接")
             // 显式目标 App 的公开测试 API，避免系统 URL 确认框遮挡滚动。
+            guard #available(iOS 16.4, *) else { throw XCTSkip("通过链接打开会话需要 iOS 16.4 或更高版本") }
             app.open(url)
         } else {
             XCTAssertNotEqual(app.state, .notRunning, "请先打开已存在的真实会话")
@@ -157,6 +158,7 @@ final class ControlledHistoryPresentationPerformanceTests: XCTestCase {
         app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         app.launch()
         XCTAssertTrue(app.staticTexts["已连接"].waitForExistence(timeout: 20), "需要真实网关连接")
+        guard #available(iOS 16.4, *) else { throw XCTSkip("通过链接打开会话需要 iOS 16.4 或更高版本") }
         app.open(url)
         let viewport = app.collectionViews["conversation-history-viewport"]
         XCTAssertTrue(viewport.waitForExistence(timeout: 10), "必须打开既有会话详情")
@@ -331,6 +333,7 @@ final class WorkspaceSplitUITests: XCTestCase {
         app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         app.launch()
         if let urlString = env["DSH_SPLIT_SESSION_URL"], let url = URL(string: urlString) {
+            guard #available(iOS 16.4, *) else { throw XCTSkip("通过链接打开会话需要 iOS 16.4 或更高版本") }
             app.open(url)
         } else {
             let row = app.staticTexts[try XCTUnwrap(env["DSH_SPLIT_SESSION"])].firstMatch

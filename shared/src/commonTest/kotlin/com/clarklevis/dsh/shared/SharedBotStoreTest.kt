@@ -25,6 +25,18 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SharedBotStoreTest {
+    @Test fun notificationRosterDoesNotSubscribeOrReadHistory() {
+        val store = SharedBotStore()
+        assertTrue(store.loadNotificationRoster().requests.isEmpty())
+        store.connectionChanged(true, true)
+        val request = store.loadNotificationRoster().requests.single()
+        assertTrue(request.payload.contains("\"state\""))
+        val reply = store.acceptJson("""{"kind":"bot-result","requestId":"${request.correlationId}","endpoint":"state","value":{"revision":1,"bots":[{"id":"b","name":"鲸","avatar":{"imageRef":"r1"}}]}}""")
+        assertTrue(reply.requests.single().payload.contains("\"avatar\""))
+        assertTrue(reply.notifications.isEmpty())
+        assertTrue(store.activate(true, true).requests.any { it.payload.contains("bot-subscribe") })
+    }
+
     @Test
     fun privateChatTimesFollowConversationGaps() {
         val state = SharedBotSnapshot(messages = listOf(

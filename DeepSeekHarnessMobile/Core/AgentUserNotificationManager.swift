@@ -96,9 +96,17 @@ final class AgentUserNotificationManager: NSObject, ObservableObject, @preconcur
         defaults.object(forKey: AgentNotificationPolicy.shared.masterKey) as? Bool ?? true
     }
 
-    var localNotificationsEnabled: Bool {
-        let policy = AgentNotificationPolicy.shared
-        return notificationsEnabled && (defaults.object(forKey: policy.preferenceKey) as? Bool ?? policy.defaultEnabled)
+    static var defaultLocal: Bool {
+        AgentNotificationPolicy.shared.defaultLocalEnabled(remoteSupported: PushPilot.available)
+    }
+
+    var prefersLocal: Bool {
+        defaults.object(forKey: AgentNotificationPolicy.shared.preferenceKey) as? Bool ?? Self.defaultLocal
+    }
+
+    var localNotificationsEnabled: Bool { notificationsEnabled && prefersLocal }
+    var remoteNotificationsEnabled: Bool {
+        PushPilot.available && AgentNotificationPolicy.shared.remoteEnabled(master: notificationsEnabled, local: prefersLocal)
     }
 
     @Published var allSessions: Bool {
@@ -112,27 +120,46 @@ final class AgentUserNotificationManager: NSObject, ObservableObject, @preconcur
     @Published private(set) var receivedTestID: String?
 
     func registered(_ token: Data?) {
-        guard notificationsEnabled else { deviceToken = nil; return }
+        guard remoteNotificationsEnabled else {
+            if token != nil { stopRemoteDelivery() }
+            return
+        }
         guard PushPilot.available else { return }
         deviceToken = token.map(PushPilot.hex)
-        if token != nil { LocalAppLog.shared.write("INFO APNs registration succeeded") }
+        if token != nil { LocalAppLog.shared.write("INFO APNs device token received") }
     }
 
     func setEnabled(_ enabled: Bool) {
         defaults.set(enabled, forKey: AgentNotificationPolicy.shared.masterKey)
-        if !enabled {
-            deviceToken = nil
-            if PushPilot.available { UIApplication.shared.unregisterForRemoteNotifications() }
+        // 开启时由设置页先请求系统权限，再登记。
+        if !enabled { stopRemoteDelivery() }
+    }
+
+    func setLocalEnabled(_ enabled: Bool) {
+        defaults.set(enabled, forKey: AgentNotificationPolicy.shared.preferenceKey)
+        if remoteNotificationsEnabled {
+            if self === Self.shared { Task { await refreshRegistration() } }
+        } else {
+            stopRemoteDelivery()
         }
     }
 
+    private func stopRemoteDelivery() {
+        // 即使 token 已为空也发布一次，通知每个已连接的主机撤销订阅。
+        deviceToken = nil
+        guard self === Self.shared, PushPilot.available else { return }
+        UIApplication.shared.unregisterForRemoteNotifications()
+        DirectPushChannel.revokeWhileDisabled()
+    }
+
     func refreshRegistration() async {
-        guard notificationsEnabled else { deviceToken = nil; return }
+        guard remoteNotificationsEnabled else { stopRemoteDelivery(); return }
         guard PushPilot.available else { return }
+        if self === Self.shared { DirectPushChannel.retryRevocations() }
         switch await center.notificationSettings().authorizationStatus {
         case .authorized, .provisional, .ephemeral:
             authorizationDenied = false
-            guard notificationsEnabled, deviceToken == nil else { return }
+            guard remoteNotificationsEnabled, deviceToken == nil else { return }
             UIApplication.shared.registerForRemoteNotifications()
         case .denied:
             authorizationDenied = true
@@ -154,6 +181,7 @@ final class AgentUserNotificationManager: NSObject, ObservableObject, @preconcur
     func sendTest(via gateway: GatewayClient) async -> String {
         guard PushPilot.available else { return String(localized: "此版本暂未接入 APNs，请使用沙盒调试版。") }
         guard notificationsEnabled else { return String(localized: "请先启用通知。") }
+        guard !prefersLocal else { return String(localized: "请先关闭本地通知，再测试 APNs 推送。") }
         guard gateway.state.isConnected else { return String(localized: "请先连接已配对的网关。") }
         guard gateway.supportsPushTest else { return String(localized: "当前连接不支持测试推送。请检查网关版本和推送服务配置，然后重新连接。") }
         guard gateway.securePushTransport else { return String(localized: "无法安全发送推送令牌。请检查局域网推送密钥和网关版本，或改用 WSS。") }
@@ -163,11 +191,11 @@ final class AgentUserNotificationManager: NSObject, ObservableObject, @preconcur
         guard [.authorized, .provisional, .ephemeral].contains(status) else {
             return String(localized: "请在系统设置中允许通知。")
         }
-        for _ in 0..<60 where deviceToken == nil && notificationsEnabled && !Task.isCancelled {
+        for _ in 0..<60 where deviceToken == nil && remoteNotificationsEnabled && !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(100))
         }
         let id = UUID().uuidString.lowercased()
-        guard !Task.isCancelled, notificationsEnabled, gateway.permitsPushRegistration, gateway.supportsPushTest,
+        guard !Task.isCancelled, remoteNotificationsEnabled, gateway.permitsPushRegistration, gateway.supportsPushTest,
               deviceToken != nil, let payload = GatewayPush.shared.testRequest(requestId: id),
               gateway.sendPush(payload) else {
             return String(localized: "未能登记推送令牌，请检查连接后重试。")
@@ -175,7 +203,7 @@ final class AgentUserNotificationManager: NSObject, ObservableObject, @preconcur
         var accepted = false
         for _ in 0..<130 {
             if receivedTestID == id { return String(localized: "已收到 APNs 测试通知。") }
-            if Task.isCancelled || !notificationsEnabled { return "" }
+            if Task.isCancelled || !remoteNotificationsEnabled { return "" }
             if let result = gateway.pushTestResult, result.id == id {
                 switch result.code {
                 case "accepted": accepted = true
@@ -298,7 +326,7 @@ final class AgentUserNotificationManager: NSObject, ObservableObject, @preconcur
             threadIdentifier: "bot.chat.\(gatewayID).\(event.chatId)",
             gatewayID: gatewayID, sessionID: event.chatId, title: title,
             body: event.text.isEmpty ? name : String(localized: "agent.notification.question.body", defaultValue: "\(name)：\(event.text)"),
-            requiresResponse: event.requiresResponse, isBot: true
+            requiresResponse: event.requiresResponse, isBot: true, botSender: event.isChatMessage ? name : nil
         )
     }
 
@@ -310,7 +338,8 @@ final class AgentUserNotificationManager: NSObject, ObservableObject, @preconcur
         title: String,
         body: String,
         requiresResponse: Bool = false,
-        isBot: Bool = false
+        isBot: Bool = false,
+        botSender: String? = nil
     ) {
         let action = AgentNotificationPolicy.shared.localAction(
             enabled: localNotificationsEnabled, inBackground: isInBackground(), requiresResponse: requiresResponse
@@ -336,7 +365,8 @@ final class AgentUserNotificationManager: NSObject, ObservableObject, @preconcur
         content.threadIdentifier = threadIdentifier
         content.userInfo = ["gatewayID": gatewayID, "sessionID": sessionID]
         if isBot { content.userInfo["isBot"] = true }
-        scheduleNotification(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
+        let alert = botSender.map { BotNotificationAvatar.decorate(content, sender: $0) } ?? content
+        scheduleNotification(UNNotificationRequest(identifier: identifier, content: alert, trigger: nil))
     }
 
     func requestSessionRoute(_ route: AgentNotificationSessionRoute) {
@@ -361,7 +391,7 @@ final class AgentUserNotificationManager: NSObject, ObservableObject, @preconcur
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        guard notificationsEnabled, receiveTest(notification) else { return [] }
+        guard remoteNotificationsEnabled, receiveTest(notification) else { return [] }
         return [.banner, .list, .sound]
     }
 

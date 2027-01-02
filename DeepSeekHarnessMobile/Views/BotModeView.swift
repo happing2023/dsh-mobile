@@ -220,6 +220,58 @@ final class BotModeModel: ObservableObject {
         }
     }
 
+    private var avatarTask: Task<Void, Never>?
+    private var writtenAvatars: [String: String] = [:]
+
+    func prepareNotificationAvatars() {
+        guard gateway.state.isConnected, gateway.supportsBots else { return }
+        apply(core.connectionChanged(supported: true, connected: true))
+        apply(core.loadNotificationRoster())
+        if !snapshot.chats.isEmpty { syncNotificationAvatars() }
+    }
+
+    private func syncNotificationAvatars() {
+        guard notifications?.notificationsEnabled == true, BotNotificationAvatar.enabled,
+              let directory = BotNotificationAvatar.directory(profileID) else { return }
+        avatarTask?.cancel()
+        avatarTask = Task { [weak self] in
+            // Coalesce a burst of avatar responses. Reuse the app's raster/SVG decoder.
+            do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
+            guard let self else { return }
+            let fm = FileManager.default
+            try? fm.createDirectory(at: directory, withIntermediateDirectories: true)
+            let items = snapshot.chats.compactMap { chat -> (String, String)? in
+                guard let image = chat.image else { return nil }
+                return (BotNotificationAvatar.digest(chat.id), image)
+            }
+            let keys = Set(items.map { $0.0 })
+            writtenAvatars = writtenAvatars.filter { keys.contains($0.key) }
+            for url in (try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+                where !keys.contains(url.lastPathComponent) {
+                try? fm.removeItem(at: url)
+            }
+            for (key, source) in items {
+                let url = directory.appendingPathComponent(key)
+                if writtenAvatars[key] == source && fm.fileExists(atPath: url.path) { continue }
+                try? fm.removeItem(at: url)
+                let image = await PluginIconImageCache.shared.image(for: .init(dataURL: source, isDark: false))
+                guard !Task.isCancelled else { return }
+                guard let image else { continue }
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 1
+                let size = CGSize(width: 112, height: 112)
+                let data = UIGraphicsImageRenderer(size: size, format: format).pngData { _ in
+                    image.draw(in: CGRect(origin: .zero, size: size))
+                }
+                guard data.count <= 65536 else { continue }
+                do {
+                    try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                    writtenAvatars[key] = source
+                } catch { writtenAvatars[key] = nil }
+            }
+        }
+    }
+
     func activate() {
         #if DEBUG
         if designFixture { return }
@@ -411,6 +463,10 @@ final class BotModeModel: ObservableObject {
         }
         if images.acceptBot(json) { return }
         apply(core.acceptJson(json: json))
+        if let endpoint = frame?["endpoint"] as? String,
+           ["state", "avatar", "update-room", "delete-bot"].contains(endpoint) {
+            syncNotificationAvatars()
+        }
         if frame?["kind"] as? String == "bot-stream-reset", recoveryAttempts < 3 {
             recovery?.cancel()
             recoveryAttempts += 1

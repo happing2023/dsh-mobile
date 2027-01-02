@@ -1916,6 +1916,8 @@ internal object AndroidStrings {
         "接收提醒遇到问题？" to "Having trouble receiving alerts?",
         "发送测试通知" to "Send test notification",
         "Android 暂未接入远程推送，无法发送测试通知。" to "Test notifications are unavailable because Android remote push is not yet configured.",
+        "显示 Bot 头像" to "Show Bot avatars",
+        "仅在 Bot 对话消息中显示头像，适用于从主机或 App 发起的对话。" to "Show avatars only for Bot messages in conversations started on the host or in the app.",
         "本地通知" to "Local notifications",
         "关闭后，App 不再发送本地提醒。后台常驻通知不受影响。" to "Turning this off stops local alerts. The background service notification is unaffected.",
         "默认展开思考和工具调用" to "Expand thinking and tool calls by default",

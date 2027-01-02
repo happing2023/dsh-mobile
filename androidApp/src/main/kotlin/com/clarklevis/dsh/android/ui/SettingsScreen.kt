@@ -1009,6 +1009,7 @@ internal fun NotificationSettingsScreen(onBack: () -> Unit) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var permitted by remember { mutableStateOf(manager.areNotificationsEnabled()) }
     var enabled by remember(settings) { mutableStateOf(settings.masterEnabled) }
+    var botAvatars by remember(settings) { mutableStateOf(settings.botAvatars) }
     var localEnabled by remember(settings) { mutableStateOf(settings.enabled) }
     DisposableEffect(lifecycle, manager) {
         val observer = LifecycleEventObserver { _, event ->
@@ -1063,6 +1064,12 @@ internal fun NotificationSettingsScreen(onBack: () -> Unit) {
                     }
                 }
                 NotificationScopeSection(settings, enabled && permitted)
+                SettingsSection(footer = appText("仅在 Bot 对话消息中显示头像，适用于从主机或 App 发起的对话。")) {
+                    NotificationToggle(appText("显示 Bot 头像"), "bot-notification-avatar-switch", botAvatars, enabled && permitted) {
+                        settings.botAvatars = it
+                        botAvatars = it
+                    }
+                }
                 SettingsSection(footer = appText("关闭后，App 不再发送本地提醒。后台常驻通知不受影响。")) {
                     NotificationToggle(appText("本地通知"), "local-notifications-switch", localEnabled, enabled && permitted) {
                         settings.enabled = it

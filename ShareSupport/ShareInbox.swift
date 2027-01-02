@@ -33,7 +33,7 @@ enum ShareInbox {
         #if DEBUG
         if let testDirectory { return testDirectory }
         #endif
-        guard let group = Bundle.main.object(forInfoDictionaryKey: "ShareAppGroup") as? String else { return nil }
+        guard let group = Bundle.main.object(forInfoDictionaryKey: "ShareAppGroup") as? String, !group.isEmpty else { return nil }
         return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?
             .appendingPathComponent("IncomingShares", isDirectory: true)
     }

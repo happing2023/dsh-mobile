@@ -1,6 +1,7 @@
 import Foundation
 import UIKit
 import Security
+import CryptoKit
 import OSLog
 import Network
 import DeepSeekHarnessShared
@@ -124,7 +125,8 @@ final class GatewayClient: ObservableObject {
     private var pendingConversationPayloads: [String] = []
     private var pendingConversationBytes = 0
     private var outboundTask: Task<Void, Never>?
-    private let transportSession = URLSession(configuration: .ephemeral, delegate: GatewayRedirectBlocker(), delegateQueue: nil)
+    private var transportPin: String?
+    private var transportSession = URLSession(configuration: .ephemeral, delegate: GatewayRedirectBlocker(), delegateQueue: nil)
 
     static func forgetCredential(for profileID: String) {
         let url = URL(string: "https://gateway-credential.invalid/\(profileID)")!
@@ -216,12 +218,16 @@ final class GatewayClient: ObservableObject {
         state.isConnected && directPush != nil &&
             !GatewayPush.shared.supportsAllSessions(capabilities: Array(diagnosticsCapabilities))
     }
+    var receivesConversationEvents: Bool {
+        state.isConnected && (conversationClient?.state.isConnected ?? true)
+    }
     var supportsPushTest: Bool { directPush != nil }
     private(set) var pushTestResult: (id: String, code: String)?
     var permitsPushRegistration: Bool {
         PushPilot.permits(expectedGatewayID) && securePushTransport
     }
     var pushKeyId: String?
+    var lanTls: String?
     private var directPush: DirectPushChannel?
     #if DEBUG
     var directPushReady: Bool { directPush?.ready == true }
@@ -461,6 +467,7 @@ final class GatewayClient: ObservableObject {
         foregroundRecoveryStartedAt = nil
         isRecoveringFromBackground = false
         if let pin = payload.pushKeyId { pushKeyId = pin }
+        if let tls = payload.lanTls { lanTls = tls }
         isManualPairingAttempt = true
         beginConnection(to: payload.publicUrl, pairingCode: payload.pairingCode, resetReportedFailure: true)
     }
@@ -570,27 +577,41 @@ final class GatewayClient: ObservableObject {
             }
             guard let self, !Task.isCancelled, self.connectionGeneration == generation,
                   self.wantsConnection else { return }
+            let policy = DeepSeekHarnessShared.GatewayIdentity.shared
+            let pin = policy.localCertificate(endpoint: url.absoluteString, lanTls: self.lanTls)
+            // 已绑定证书的 WSS 在节点内仍由 URLSession 端到端验证 TLS。
+            let route = pin != nil && GatewayAddressMethod(endpoint: url.absoluteString) == .tailscale
+                ? "ws://" + url.absoluteString.dropFirst(6) : url.absoluteString
+            // 经内嵌节点的那条路：只把「连接端点」换成本地转发器（127.0.0.1:随机端口原样转发到目标）。
+            // 逻辑端点不动——凭据、档案标识、日志里的 endpoint 全部还是用户填的那个；
+            // 换掉的只是 socket 连去哪儿。WS 的握手与帧仍由 URLSession 做，我们不碰协议。
+            let tunnelReady = await self.prepareTunnel(String(route))
+            guard !Task.isCancelled, self.connectionGeneration == generation, self.wantsConnection else { return }
+            guard tunnelReady else {
+                self.fail(String(localized: "正在建立连接"), shouldReconnect: true, reportFailure: false)
+                return
+            }
+            let forward = await self.tunnelForwarder(String(route))
+            guard !Task.isCancelled, self.connectionGeneration == generation, self.wantsConnection else { return }
+            if let forward, let local = NodeForwarding.connectURL(for: url, localPort: forward.localPort) {
+                request.url = local
+                TunnelDiagnostics.transport("route=node target=\(forward.target) local=\(forward.localPort)")
+            }
+            guard policy.permitsCredentials(endpoint: url.absoluteString, embeddedTunnel: request.url != url) else {
+                self.fail(String(localized: "地址未经此主机确认，请重新扫码添加地址。"), shouldReconnect: false)
+                return
+            }
+            if self.transportPin != pin {
+                self.transportSession.invalidateAndCancel()
+                self.transportPin = pin
+                self.transportSession = URLSession(configuration: .ephemeral, delegate: GatewayRedirectBlocker(pin: pin), delegateQueue: nil)
+            }
             request.setValue(deviceID, forHTTPHeaderField: "X-DSH-Device-ID")
             if let pairingCode {
                 request.setValue("dsh-mobile-v1, dsh-pair.\(pairingCode)", forHTTPHeaderField: "Sec-WebSocket-Protocol")
             } else {
                 if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
                 request.setValue("dsh-mobile-v1", forHTTPHeaderField: "Sec-WebSocket-Protocol")
-            }
-            // 经内嵌节点的那条路：只把「连接端点」换成本地转发器（127.0.0.1:随机端口原样转发到目标）。
-            // 逻辑端点不动——凭据、档案标识、日志里的 endpoint 全部还是用户填的那个；
-            // 换掉的只是 socket 连去哪儿。WS 的握手与帧仍由 URLSession 做，我们不碰协议。
-            let tunnelReady = await self.prepareTunnel(url.absoluteString)
-            guard !Task.isCancelled, self.connectionGeneration == generation, self.wantsConnection else { return }
-            guard tunnelReady else {
-                self.fail(String(localized: "正在建立连接"), shouldReconnect: true, reportFailure: false)
-                return
-            }
-            let forward = await self.tunnelForwarder(url.absoluteString)
-            guard !Task.isCancelled, self.connectionGeneration == generation, self.wantsConnection else { return }
-            if let forward, let local = NodeForwarding.connectURL(for: url, localPort: forward.localPort) {
-                request.url = local
-                TunnelDiagnostics.transport("route=node target=\(forward.target) local=\(forward.localPort)")
             }
             let socket = self.transportSession.webSocketTask(with: request)
             socket.maximumMessageSize = Self.maximumIncomingMessageSize
@@ -603,7 +624,9 @@ final class GatewayClient: ObservableObject {
 
     /// 只复用已认证连接的实际地址（含 tsnet 转发），不接收视频端指定的重定向或凭据。
     func computerVideoSocket() async throws -> URLSessionWebSocketTask {
-        guard state.isConnected, let endpoint, let active = socket, let route = active.originalRequest?.url else {
+        guard state.isConnected, let endpoint, let active = socket, let route = active.originalRequest?.url,
+              DeepSeekHarnessShared.GatewayIdentity.shared.permitsCredentials(
+                endpoint: endpoint.absoluteString, embeddedTunnel: route != endpoint) else {
             throw URLError(.notConnectedToInternet)
         }
         let device = try await credentials.loadOrCreateDeviceID()
@@ -1279,6 +1302,10 @@ final class GatewayClient: ObservableObject {
                 let authenticated = frame.authenticated == true
                 let protocolLayer = GatewayPush.shared
                 directPush = nil
+                if channel == "control", !probeOnly, authenticated, pushKeyId == nil,
+                   protocolLayer.supportsAllSessions(capabilities: caps) {
+                    LocalAppLog.shared.write(String(localized: "WARN APNs 旧配对缺少推送公钥指纹，请在可信环境重新扫描该网关的配对码"))
+                }
                 if channel == "control", !probeOnly, let pin = pushKeyId,
                    let environment = SignedPushEnvironment.current,
                    protocolLayer.acceptsRelay(environment: environment, capabilities: caps),
@@ -1334,6 +1361,7 @@ final class GatewayClient: ObservableObject {
                                    heartbeatInterval: heartbeatInterval, probeTimeout: probeTimeout,
                                    prepareTunnel: prepareTunnel, tunnelForwarder: tunnelForwarder)
         client.credentialID = credentialID
+        client.lanTls = lanTls
         client.expectedGatewayID = expectedGatewayID
         client.trustedEndpoints = trustedEndpoints
         conversationClient = client
@@ -1761,6 +1789,7 @@ actor SystemGatewayCredentialStore: GatewayCredentialStoring {
         try GatewayTokenStore.save(token, for: endpoint)
     }
     func deleteToken(for endpoint: URL) { GatewayTokenStore.delete(for: endpoint) }
+    func pushAccounts() throws -> [URL] { try GatewayTokenStore.pushAccounts() }
     func loadOrCreateDeviceID() throws -> String {
         try Task.checkCancellation()
         return try GatewayDeviceIdentityStore.loadOrCreate()
@@ -1866,6 +1895,25 @@ private enum GatewayTokenStore {
         SecItemDelete(query as CFDictionary)
     }
 
+    // 仅枚举账户属性，不读取网关凭据。包含升级前已断线主机的推送登记。
+    static func pushAccounts() throws -> [URL] {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecReturnAttributes as String: true,
+            kSecMatchLimit as String: kSecMatchLimitAll
+        ]
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        if status == errSecItemNotFound { return [] }
+        guard status == errSecSuccess else { throw GatewayKeychainError(status: status) }
+        return (result as? [[String: Any]] ?? []).compactMap {
+            guard let name = $0[kSecAttrAccount as String] as? String,
+                  name.hasPrefix("push-attest://") else { return nil }
+            return URL(string: name)
+        }
+    }
+
     private static func account(for endpoint: URL) -> String {
         endpoint.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
     }
@@ -1874,6 +1922,26 @@ private enum GatewayTokenStore {
 
 /// 拒绝 WebSocket 握手重定向，避免向其他来源转发主机凭据。
 final class GatewayRedirectBlocker: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private let pin: String?
+    init(pin: String? = nil) { self.pin = pin }
+
+    func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
+                    completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        guard let pin else { completionHandler(.performDefaultHandling, nil); return }
+        guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
+              let trust = challenge.protectionSpace.serverTrust,
+              let leaf = (SecTrustCopyCertificateChain(trust) as? [SecCertificate])?.first,
+              SHA256.hash(data: SecCertificateCopyData(leaf) as Data).map({ String(format: "%02x", $0) }).joined() == pin,
+              SecTrustSetAnchorCertificates(trust, [leaf] as CFArray) == errSecSuccess,
+              SecTrustSetAnchorCertificatesOnly(trust, true) == errSecSuccess,
+              SecTrustSetPolicies(trust, SecPolicyCreateBasicX509()) == errSecSuccess,
+              SecTrustEvaluateWithError(trust, nil) else {
+            completionHandler(.cancelAuthenticationChallenge, nil)
+            return
+        }
+        completionHandler(.useCredential, URLCredential(trust: trust))
+    }
+
     func urlSession(_ session: URLSession, task: URLSessionTask,
                     willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest,

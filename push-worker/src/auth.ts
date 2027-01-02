@@ -8,8 +8,8 @@ import {
 } from "node:crypto";
 import { Buffer } from "node:buffer";
 import { verifyAttestation, verifyAssertion } from "node-app-attest";
-import { messages } from "./apns.ts";
-import type { Notice } from "./apns.ts";
+import { messages, stages } from "./apns.ts";
+import type { Notice, Progress } from "./apns.ts";
 
 export const now = () => Math.floor(Date.now() / 1000);
 export const hash = (s: string | Uint8Array) => createHash("sha256").update(s).digest("hex");
@@ -37,9 +37,12 @@ export type Enrollment = {
 	challenge: string;
 	snapshot: Binding | { type: "push-unregister" };
 	subscription?: string;
+	recovery?: string;
 };
 export type Command = Pick<Notice, "sessionId" | "eventId" | "event" | "timestamp"> & {
 	op: "send" | "revoke";
+	progress?: Progress;
+	preview?: string;
 	apnsEnvironment?: string;
 	nonce: string;
 	device: string;
@@ -61,10 +64,16 @@ interface InputFields {
 	challenge?: unknown;
 	snapshot?: unknown;
 	subscription?: unknown;
+	recovery?: unknown;
 	eventId?: unknown;
 	event?: unknown;
 	timestamp?: unknown;
 	op?: unknown;
+	progress?: unknown;
+	preview?: unknown;
+	kind?: unknown;
+	step?: unknown;
+	characters?: unknown;
 	nonce?: unknown;
 	payload?: unknown;
 	proof?: unknown;
@@ -73,9 +82,26 @@ interface InputFields {
 export function record(v: unknown): v is InputFields {
 	return typeof v === "object" && v !== null && !Array.isArray(v);
 }
-export function storedNotice(
-	v: unknown,
-): v is Pick<Notice, "gatewayId" | "eventId" | "sessionId" | "timestamp" | "event"> {
+type StoredNotice = Pick<
+	Notice,
+	"gatewayId" | "eventId" | "sessionId" | "timestamp" | "event" | "preview"
+>;
+// The gateway alone builds the text. Accept only compact JWE + detached Ed25519 signature.
+function validPreview(v: InputFields) {
+	return (
+		v.preview === undefined ||
+		((v.event === "question" ||
+			v.event === "approval" ||
+			v.event === "completed" ||
+			v.event === "failed") &&
+			typeof v.preview === "string" &&
+			v.preview.length <= 3200 &&
+			/^[A-Za-z0-9_-]{100,256}\.[A-Za-z0-9_-]{512}\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{1,2200}\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{86}$/.test(
+				v.preview,
+			))
+	);
+}
+export function storedNotice(v: unknown): v is StoredNotice {
 	return (
 		record(v) &&
 		hex(v.gatewayId) &&
@@ -83,12 +109,52 @@ export function storedNotice(
 		valid(v.sessionId, 256) &&
 		typeof v.timestamp === "number" &&
 		valid(v.event, 16) &&
-		Object.hasOwn(messages, v.event)
+		Object.hasOwn(messages, v.event) &&
+		validPreview(v) &&
+		v.event !== "progress"
+	);
+}
+export function validProgress(value: unknown): value is Progress {
+	if (!record(value)) {
+		return false;
+	}
+	const p = value;
+	return (
+		Object.keys(p).every((k) => ["kind", "step", "characters"].includes(k)) &&
+		typeof p.kind === "string" &&
+		Object.hasOwn(stages, p.kind) &&
+		(p.step === undefined ||
+			(typeof p.step === "number" &&
+				Number.isSafeInteger(p.step) &&
+				p.step >= 0 &&
+				p.step <= 1_000_000)) &&
+		(p.characters === undefined ||
+			((p.kind === "reasoning" || p.kind === "message") &&
+				typeof p.characters === "number" &&
+				Number.isSafeInteger(p.characters) &&
+				p.characters >= 0 &&
+				p.characters <= 10_000_000))
 	);
 }
 export function command(v: unknown): v is Command {
 	if (
 		!record(v) ||
+		Object.keys(v).some(
+			(key) =>
+				![
+					"apnsEnvironment",
+					"op",
+					"device",
+					"subscription",
+					"sessionId",
+					"eventId",
+					"event",
+					"progress",
+					"preview",
+					"nonce",
+					"timestamp",
+				].includes(key),
+		) ||
 		typeof v.timestamp !== "number" ||
 		!valid(v.subscription, 129) ||
 		!hex(v.device) ||
@@ -99,7 +165,7 @@ export function command(v: unknown): v is Command {
 		return false;
 	}
 	if (v.op === "revoke") {
-		return true;
+		return v.preview === undefined;
 	}
 	return (
 		v.op === "send" &&
@@ -107,6 +173,8 @@ export function command(v: unknown): v is Command {
 		valid(v.eventId, 320) &&
 		valid(v.event, 16) &&
 		Object.hasOwn(messages, v.event) &&
+		validPreview(v) &&
+		(v.event === "progress" ? validProgress(v.progress) : v.progress === undefined) &&
 		(v.event !== "test" || (v.sessionId === "test" && /^[0-9a-f-]{36}$/i.test(v.eventId)))
 	);
 }
@@ -115,6 +183,7 @@ export function enrollment(v: unknown): v is Enrollment {
 		!record(v) ||
 		!record(v.snapshot) ||
 		(v.subscription !== undefined && !valid(v.subscription, 129)) ||
+		(v.recovery !== undefined && !hex(v.recovery)) ||
 		!hex(v.gateway) ||
 		!hex(v.device) ||
 		!valid(v.keyId, 128) ||
@@ -157,6 +226,10 @@ function mac(env: Env, ...fields: Array<string>) {
 }
 function matches(a: unknown, b: string) {
 	return hex(a) && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+}
+// The app-only recovery credential is never part of a gateway delivery grant.
+export function recoveryMatches(stored: string | null, secret?: string) {
+	return !!secret && matches(stored, hash(secret));
 }
 export function challenge(env: Env, gateway: string, device: string) {
 	const seed = now() + "." + randomBytes(16).toString("hex");

@@ -23,6 +23,7 @@ enum GatewayAddressMethod: String, CaseIterable, Codable {
 struct GatewayProfile: Codable, Identifiable, Equatable {
     var id: String = UUID().uuidString
     var pushKeyId: String?
+    var lanTls: String?
     var gatewayId: String?
     var gatewayName: String
     var alias: String?

@@ -32,7 +32,9 @@ object GatewayPush {
 
     // App Attest 对返回字符串的 UTF-8 字节签名；WebSocket 只使用 directFrame。
     fun enrollmentPayload(environment: String, gateway: String, device: String, keyId: String,
-                          challenge: String, snapshot: String, subscription: String?): String? {
+                          challenge: String, snapshot: String, subscription: String?,
+                          recovery: String? = null): String? {
+        if (recovery != null && !digest.matches(recovery)) return null
         if (relayOrigin(environment) == null || !digest.matches(gateway) || !digest.matches(device) ||
             keyId.isBlank() || challenge.isBlank() || (subscription != null && !grant.matches(subscription))) return null
         val data = runCatching { Json.parseToJsonElement(snapshot).jsonObject }.getOrNull() ?: return null
@@ -44,6 +46,8 @@ object GatewayPush {
             put("keyId", keyId)
             put("challenge", challenge)
             put("snapshot", data)
+            // 仅出现在手机直连 Worker 的签名内容里，不放进网关注册快照。
+            recovery?.let { put("recovery", it) }
             if (subscription != null) put("subscription", subscription)
         }.toString()
     }
@@ -70,7 +74,11 @@ object GatewayPush {
     val renewalIntervalSeconds: Int = 7 * 24 * 60 * 60
 
     // 原始令牌只进 HTTPS 请求。网关帧按白名单重建，不能透传原始载荷。
-    fun directFrame(snapshot: String, subscription: String?, environment: String): String? {
+    fun directFrame(snapshot: String, subscription: String?, environment: String): String? =
+        encryptedAlertFrame(snapshot, subscription, environment, null)
+
+    // 预览公钥只在已认证的 App → 网关加密信道登记，不能进入 Worker 的设备登记。
+    fun encryptedAlertFrame(snapshot: String, subscription: String?, environment: String, previewKey: String?): String? {
         if (relayOrigin(environment) == null) return null
         val data = runCatching { Json.parseToJsonElement(snapshot).jsonObject }.getOrNull() ?: return null
         fun field(key: String) = (data[key] as? JsonPrimitive)?.contentOrNull
@@ -93,8 +101,17 @@ object GatewayPush {
                         put("requestId", field("requestId") ?: return null)
                     } else {
                         put("profileId", field("profileId") ?: return null)
+                        if (previewKey != null && Regex("[A-Za-z0-9_-]{500,560}").matches(previewKey)) {
+                            put("previewKey", previewKey)
+                        }
                         if (field("scope") == "all") put("scope", "all")
                         else put("sessionId", field("sessionId") ?: return null)
+                        // 仅把需要断线接管的会话交给网关，活动令牌只经 HTTPS 登记。
+                        if (field("activityToken")?.matches(tokenPattern) == true) {
+                            val activity = if (field("scope") == "all") field("activitySessionId") else field("sessionId")
+                            if (activity.isNullOrBlank() || activity.length > 256) return null
+                            put("activitySessionId", activity)
+                        }
                     }
                 }.toString()
             }

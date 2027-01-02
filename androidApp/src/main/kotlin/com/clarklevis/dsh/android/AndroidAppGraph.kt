@@ -35,6 +35,7 @@ class AndroidAppGraph(
     val gatewayLocalId: String = "legacy",
     expectedGatewayId: String? = null,
     trustedEndpoints: List<String> = emptyList(),
+    internal val lanTls: String? = null,
     onIdentity: suspend (GatewayFrame, String) -> Unit = { _, _ -> },
     connectionMethodPreference: com.clarklevis.dsh.shared.gateway.GatewayConnectionMethod? = null,
     internal val storedConnectionPrerequisite: suspend () -> Unit = {
@@ -63,8 +64,8 @@ class AndroidAppGraph(
         (application as? DshAndroidApplication)?.routeClient() ?: com.clarklevis.dsh.android.platform.OkHttpGatewayTransport.defaultClient()
     }
     val transport: GatewayTransport = transportOverride ?: com.clarklevis.dsh.shared.gateway.SplitGatewayTransport(
-        com.clarklevis.dsh.android.platform.OkHttpGatewayTransport(routeClientProvider, diagnostics),
-        com.clarklevis.dsh.android.platform.OkHttpGatewayTransport(routeClientProvider, diagnostics)
+        com.clarklevis.dsh.android.platform.OkHttpGatewayTransport(routeClientProvider, diagnostics, lanTls),
+        com.clarklevis.dsh.android.platform.OkHttpGatewayTransport(routeClientProvider, diagnostics, lanTls)
     )
     internal val connectionMethod = kotlinx.coroutines.flow.MutableStateFlow("WebSocket")
     val gatewayRuntime = GatewayRuntime(

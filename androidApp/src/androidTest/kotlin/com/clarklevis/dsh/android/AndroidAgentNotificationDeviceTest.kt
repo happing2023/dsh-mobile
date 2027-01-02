@@ -24,6 +24,41 @@ class AndroidAgentNotificationDeviceTest {
     private val system = context.getSystemService(NotificationManager::class.java)
 
     @Test
+    fun onlyBotMessagesUseTheEnabledLargeIcon() = runBlocking {
+        grantNotificationPermission()
+        val gateway = "notification-test-${UUID.randomUUID()}"
+        val manager = AndroidAgentNotificationManager(context) { false }
+        val settings = LocalNotificationSettings(context)
+        val original = settings.botAvatars
+        val master = settings.masterEnabled
+        val local = settings.enabled
+        val icon = android.graphics.Bitmap.createBitmap(72, 72, android.graphics.Bitmap.Config.ARGB_8888)
+        icon.eraseColor(android.graphics.Color.BLUE)
+        try {
+            settings.masterEnabled = true
+            settings.enabled = true
+            settings.botAvatars = true
+            fun post(id: String, kind: String) {
+                manager.notifyBot(gateway, BotNotification(id, "chief", "Chief", kind, "Ready"), icon)
+            }
+            post("reply", "message")
+            post("approval", "approval")
+            settings.botAvatars = false
+            post("disabled", "message")
+            awaitCount(gateway, 3)
+            for (id in listOf("reply", "approval", "disabled")) {
+                val alert = system.activeNotifications.single { it.tag == "bot:$gateway:$id" }.notification
+                assertEquals(id == "reply", alert.getLargeIcon() != null)
+            }
+        } finally {
+            settings.masterEnabled = master
+            settings.enabled = local
+            settings.botAvatars = original
+            clear(gateway)
+        }
+    }
+
+    @Test
     fun localSwitchAppliesImmediatelyAndSurvivesManagerRestart() = runBlocking {
         val gateway = "notification-test-${UUID.randomUUID()}"
         grantNotificationPermission()

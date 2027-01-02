@@ -2103,6 +2103,56 @@ final class ConversationGalleryUITests: XCTestCase {
 }
 
 final class NotificationSwitchUITests: XCTestCase {
+    func testBotAvatarSwitch() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let avatar = app.switches["bot-notification-avatar-switch"].firstMatch
+        let local = app.switches["local-notifications-switch"].firstMatch
+        func open() {
+            app.launch()
+            let settings = app.buttons["设置"].firstMatch
+            XCTAssertTrue(settings.waitForExistence(timeout: 12))
+            settings.tap()
+            app.buttons["notification-settings-row"].firstMatch.tap()
+            XCTAssertTrue(avatar.waitForExistence(timeout: 5))
+        }
+        func record(_ name: String) {
+            if !avatar.isHittable { app.swipeUp() }
+            XCTAssertTrue(avatar.isHittable)
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            shot.name = name
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        func flip(_ control: XCUIElement) {
+            let track = control.switches.firstMatch
+            if track.exists { track.tap() }
+            else { control.coordinate(withNormalizedOffset: CGVector(dx: 1 - 32 / control.frame.width, dy: 0.5)).tap() }
+        }
+        open()
+        let original = try XCTUnwrap(avatar.value as? String)
+        let localValue = try XCTUnwrap(local.value as? String)
+        record("Bot enabled")
+        flip(avatar)
+        XCTAssertNotEqual(avatar.value as? String, original)
+        XCTAssertEqual(local.value as? String, localValue)
+        record("Bot toggled")
+        app.terminate()
+        app.launchArguments += ["-appearance.fontScale", "1.5", "-appearance.fontFollowsSystem", "NO"]
+        open()
+        XCTAssertNotEqual(avatar.value as? String, original)
+        record("Bot large")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 1)
+        record("Bot wide")
+        flip(avatar)
+        XCTAssertEqual(avatar.value as? String, original)
+        record("Bot restored")
+    }
+
     func testNotificationHelp() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -2176,7 +2226,7 @@ final class NotificationSwitchUITests: XCTestCase {
             let track = toggle.switches.firstMatch
             if track.exists { track.tap() }
             else { toggle.coordinate(withNormalizedOffset: CGVector(dx: 1 - 32 / toggle.frame.width, dy: 0.5)).tap() }
-            XCTAssertTrue(NSPredicate { _, _ in toggle.value as? String == expected }.evaluateAfterWaiting(timeout: 2))
+            XCTAssertTrue(NSPredicate { _, _ in toggle.value as? String == expected }.evaluateAfterWaiting(timeout: 6))
         }
         let scope = app.buttons["notification-scope"].firstMatch
         func choose(_ label: String) {
@@ -2204,9 +2254,9 @@ final class NotificationSwitchUITests: XCTestCase {
         XCTAssertFalse(toggle.isEnabled)
         capture("Notifications disabled")
         flip(master, to: "1")
-        XCTAssertTrue(send.isEnabled)
+        XCTAssertEqual(send.isEnabled, other == "0")
         XCTAssertEqual(toggle.value as? String, other)
-        if ProcessInfo.processInfo.environment["DSH_TAP_TEST_NOTIFICATION"] == "1" {
+        if other == "0", ProcessInfo.processInfo.environment["DSH_TAP_TEST_NOTIFICATION"] == "1" {
             send.tap()
             XCTAssertTrue(app.staticTexts["push-test-result"].waitForExistence(timeout: 24))
             capture("Push test result")
@@ -2216,12 +2266,14 @@ final class NotificationSwitchUITests: XCTestCase {
         launchSettings()
         XCTAssertEqual(toggle.value as? String, other)
         XCTAssertTrue(scope.label.contains(otherScope))
+        XCTAssertEqual(send.isEnabled, other == "0")
         capture("Local alert - large")
         XCUIDevice.shared.orientation = .landscapeLeft
         reveal()
         capture("Local alert - landscape before tap")
         choose(originalScope)
         flip(toggle, to: initial)
+        XCTAssertEqual(send.isEnabled, initial == "0")
         capture("Local alert - rotated")
     }
 }

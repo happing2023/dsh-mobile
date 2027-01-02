@@ -5,6 +5,36 @@ import kotlin.test.*
 import kotlinx.serialization.json.*
 
 class GatewayPushTest {
+    @Test fun localCredentialsRequireEncryptedRouteOrLoopback() {
+        val route = com.clarklevis.dsh.shared.gateway.GatewayIdentity
+        val pin = "ab".repeat(32)
+        val lan = "wss://192.168.1.10:3081/ws/mobile"
+        assertEquals(pin, route.localCertificate(lan,"3081:$pin"))
+        assertNull(route.localCertificate(lan,"3082:$pin"))
+        assertNull(route.localCertificate("wss://example.com:3081/ws/mobile","3081:$pin"))
+        assertTrue(route.permitsCredentials(lan,false))
+        assertTrue(route.permitsCredentials("ws://127.0.0.1:3081/ws/mobile",false))
+        assertTrue(route.permitsCredentials("ws://[::1]:3081/ws/mobile",false))
+        for (host in listOf("192.168.0.1","host.local","127.0.0.1@other.local","127.0.0.1.example.org")) {
+            assertFalse(route.permitsCredentials("ws://$host:3081/ws/mobile",true))
+        }
+        assertFalse(route.permitsCredentials("ws://100.64.1.2:3081/ws/mobile",false))
+        assertTrue(route.permitsCredentials("ws://100.64.1.2:3081/ws/mobile",true))
+    }
+
+    @Test fun recoveryIsConfinedToTheDirectEnrollment() {
+        val secret = "fe".repeat(32)
+        fun payload(value: String?, grant: String? = null) = GatewayPush.enrollmentPayload(
+            "sandbox","aa".repeat(32),"bb".repeat(32),"attested","c",
+            GatewayPush.unregister(),grant,value)
+        assertNotNull(payload(null))
+        assertNull(payload("invalid"))
+        assertNotNull(payload(secret,"ab".repeat(32)+"."+"cd".repeat(32)))
+        val body = Json.parseToJsonElement(assertNotNull(payload(secret))).jsonObject
+        assertEquals(secret, body.getValue("recovery").jsonPrimitive.content)
+        assertFalse(secret in body.getValue("snapshot").toString())
+    }
+
     @Test fun encryptedChannelRequiresOneBoundOffer() {
         val device = "ab".repeat(32)
         val challenge = "cd".repeat(16)
@@ -48,14 +78,29 @@ class GatewayPushTest {
         val device = "cd".repeat(32)
         val cap = listOf("apns-sealed-v2.$pin.$device", "apns-all-sessions-v2")
         assertEquals(device, GatewayPush.directDevice(true, cap, pin))
+        assertNull(GatewayPush.directDevice(true, cap, null))
         assertNull(GatewayPush.directDevice(true, cap, device))
         assertNull(GatewayPush.directDevice(false, cap, pin))
         assertNull(GatewayPush.directDevice(true, cap + cap, pin))
         val raw = GatewayPush.subscription("profile", "s", pin, "s", device, true, cap)
         val grant = "ef".repeat(32) + "." + "12".repeat(32)
         val frame = Json.parseToJsonElement(GatewayPush.directFrame(raw, grant, "sandbox")!!).jsonObject
-        assertEquals(setOf("type", "scope", "profileId", "subscription", "apnsEnvironment"), frame.keys)
+        assertEquals(setOf("type", "scope", "profileId", "subscription", "apnsEnvironment", "activitySessionId"), frame.keys)
         assertEquals("all", frame["scope"]?.jsonPrimitive?.content)
+        assertEquals("s", frame["activitySessionId"]?.jsonPrimitive?.content)
+        fun wire(all: Boolean, activity: String?) = Json.parseToJsonElement(GatewayPush.directFrame(
+            GatewayPush.subscription("profile", "s", pin, activity, device, all, cap), grant, "sandbox"
+        )!!).jsonObject
+        assertEquals("s", wire(false, "s")["activitySessionId"]?.jsonPrimitive?.content)
+        assertNull(wire(false, "other")["activitySessionId"])
+        assertNull(wire(true, null)["activitySessionId"])
+        assertNull(wire(false, "s")["activityToken"])
+        val publicKey = "a".repeat(531)
+        val withKey = GatewayPush.encryptedAlertFrame(raw, grant, "sandbox", publicKey)!!
+        assertEquals(publicKey, Json.parseToJsonElement(withKey).jsonObject["previewKey"]?.jsonPrimitive?.content)
+        assertFalse(withKey.contains("deviceToken"))
+        assertFalse(GatewayPush.encryptedAlertFrame(raw, grant, "sandbox", "invalid")!!.contains("previewKey"))
+        assertFalse(GatewayPush.encryptedAlertFrame(GatewayPush.unregister(), null, "sandbox", publicKey)!!.contains("previewKey"))
         assertNull(GatewayPush.directFrame(raw, null, "sandbox"))
         assertNull(GatewayPush.directFrame(raw, "bad", "sandbox"))
         val test = GatewayPush.testRequest("4209acef-933a-4227-a220-0263b137e51a")!!

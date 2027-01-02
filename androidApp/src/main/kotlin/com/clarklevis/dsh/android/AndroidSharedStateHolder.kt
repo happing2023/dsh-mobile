@@ -305,7 +305,20 @@ class AndroidSharedStateHolder(
             botFileUploads.select(selectedBotSessionId, allowsAttachments)
         }
         val appGraph = graph ?: return
-        transition.notifications.forEach { appGraph.agentNotifications.notifyBot(appGraph.gatewayLocalId, it) }
+        for (event in transition.notifications) {
+            val manager = appGraph.agentNotifications
+            val image = if (manager.wantsBotAvatar(event)) {
+                transition.snapshot.chats.firstOrNull { it.id == event.chatId }?.image
+            } else null
+            if (image == null) {
+                manager.notifyBot(appGraph.gatewayLocalId, event)
+            } else {
+                appGraph.applicationScope.launch {
+                    val cache = com.clarklevis.dsh.android.ui.PluginIconImageCache.shared(appGraph.application)
+                    manager.notifyBot(appGraph.gatewayLocalId, event, cache.loadDataUrl(image))
+                }
+            }
+        }
         if (botWorkActive != transition.hasActiveWork) {
             botWorkActive = transition.hasActiveWork
             val app = appGraph.application as? DshAndroidApplication
@@ -444,13 +457,16 @@ class AndroidSharedStateHolder(
         val device = credential.loadOrCreateDeviceId()
         val token = checkNotNull(credential.loadToken(endpoint)?.takeIf(String::isNotBlank))
         check(gatewayState.endpoint == endpoint && gatewayState.connection == GatewayConnectionState.CONNECTED)
+        val client = com.clarklevis.dsh.android.platform.OkHttpGatewayTransport.secureClient(
+            host.routeClientProvider(), endpoint, host.lanTls
+        )
         val request = okhttp3.Request.Builder().url(endpoint)
             .header("Sec-WebSocket-Protocol", "dsh-mobile-v1")
             .header("X-DSH-Channel", "video")
             .header("X-DSH-Device-ID", device)
             .header("Authorization", "Bearer $token")
             .build()
-        return host.routeClientProvider().newBuilder().followRedirects(false).build() to request
+        return client to request
     }
 
     val isViewingTeamMember get() = snapshot.selectedSessionId?.let(teamStore::isChild) == true

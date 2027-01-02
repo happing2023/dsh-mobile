@@ -3,6 +3,9 @@ import { attach } from "./gateway-fixture.mjs";
 import assert from "node:assert/strict";
 import {
 	createCipheriv,
+	createDecipheriv,
+	generateKeyPairSync,
+	privateDecrypt,
 	createHash,
 	createPublicKey,
 	publicEncrypt,
@@ -87,7 +90,9 @@ try {
 	);
 	const cipher = createCipheriv("aes-256-gcm", cek, iv);
 	cipher.setAAD(Buffer.from(header));
+	const recipient = generateKeyPairSync("rsa", { modulusLength: 3072 });
 	const register = {
+		previewKey: recipient.publicKey.export({ type: "pkcs1", format: "der" }).toString("base64url"),
 		type: "push-register",
 		profileId: "phone",
 		scope: "all",
@@ -115,12 +120,42 @@ try {
 	dispose = attach({ plugin, createTestConnection, deviceFile, server, port, listeners });
 	listeners["session/event"](
 		{ id: "from-web" },
-		{ type: "turn/end", seq: 1, time: Date.now(), data: { reason: { kind: "stop" } } },
+		{ type: "turn/end", seq: 1, time: Date.now(), data: { turn: 2, reason: { kind: "stop" } } },
 	);
 	await waitFor(() => posts.length);
 	assert.equal(posts.length, 1);
 	const post = posts[0];
 	assert.equal(post.body.event, "completed");
+	assert.equal(post.body.source, undefined);
+	assert.doesNotMatch(post.init.body, /小鲸|退出 App|private reply|test-bot|previewKey/);
+	const other = generateKeyPairSync("rsa", { modulusLength: 3072 });
+	function openPreview(post) {
+		const parts = post.body.preview.split(".");
+		assert.equal(parts.length, 6);
+		const [previewHeader, wrappedKey, nonceBytes, ciphertext, tag, sig] = parts.map((value) =>
+			Buffer.from(value, "base64url"),
+		);
+		const route = [register.profileId, post.body.sessionId, post.body.eventId]
+			.map((value) => Buffer.from(value).toString("base64url"))
+			.join(".");
+		const signed = "whaleness-preview-v1." + route + "." + parts.slice(0, 5).join(".");
+		assert.ok(verify(null, Buffer.from(signed), signingKey, sig));
+		assert.ok(!verify(null, Buffer.from(signed.replace(route, "wrong-route")), signingKey, sig));
+		assert.throws(() => privateDecrypt({ key: other.privateKey, oaepHash: "sha256" }, wrappedKey));
+		const secret = privateDecrypt({ key: recipient.privateKey, oaepHash: "sha256" }, wrappedKey);
+		const dc = createDecipheriv("aes-256-gcm", secret, nonceBytes);
+		dc.setAAD(Buffer.from(previewHeader.toString("base64url")));
+		dc.setAuthTag(tag);
+		return JSON.parse(Buffer.concat([dc.update(ciphertext), dc.final()]).toString());
+	}
+	const content = openPreview(post);
+	assert.deepEqual(content, {
+		name: "小鲸",
+		chatId: "test-bot",
+		prompt: "为什么退出 App 后收不到推送？",
+		detail: "private reply",
+		event: "completed",
+	});
 	assert.equal(post.body.device, device);
 	assert.equal(post.body.subscription, register.subscription);
 	assert.equal(post.body.deviceToken, undefined);
@@ -133,7 +168,39 @@ try {
 			Buffer.from(post.init.headers["x-push-signature"], "hex"),
 		),
 	);
-	process.stdout.write("Encrypted registration, replay rejection, restart and Web push passed\n");
+	const abort = new AbortController();
+	void listeners["approval/request"](
+		{
+			agent: { id: "approval" },
+			toolName: "Bash",
+			signal: abort.signal,
+			displayReason: { "zh-CN": "允许写入配置？", en: "Write config?" },
+			arguments: { command: "private command" },
+		},
+		() => new Promise(() => {}),
+	).catch(() => {});
+	listeners["session/event"](
+		{ id: "failure" },
+		{
+			type: "turn/end",
+			seq: 2,
+			time: Date.now(),
+			data: { turn: 3, error: { message: "连接超时\nprivate stack" } },
+		},
+	);
+	await waitFor(() => posts.length === 3);
+	abort.abort();
+	for (const [event, detail] of [
+		["approval", "允许写入配置？"],
+		["failed", "连接超时"],
+	]) {
+		const delivery = posts.find((row) => row.body.event === event);
+		assert.doesNotMatch(delivery.init.body, /允许写入|连接超时|private command|private stack/);
+		assert.deepEqual(openPreview(delivery), { name: "移动端开发", event, detail });
+	}
+	process.stdout.write(
+		"Encrypted registration, replay rejection, restart, Web, approval and failure push passed\n",
+	);
 } finally {
 	socket?.terminate();
 	dispose?.();

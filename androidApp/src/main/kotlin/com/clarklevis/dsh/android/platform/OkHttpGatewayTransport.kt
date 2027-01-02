@@ -5,6 +5,12 @@ import com.clarklevis.dsh.shared.platform.GatewayTransport
 import com.clarklevis.dsh.shared.platform.GatewayTransportFrame
 import com.clarklevis.dsh.shared.platform.GatewayTransportEvent
 import com.clarklevis.dsh.shared.platform.GatewayTransportState
+import com.clarklevis.dsh.shared.gateway.GatewayIdentity
+import java.security.MessageDigest
+import java.security.cert.CertificateException
+import java.security.cert.X509Certificate
+import javax.net.ssl.SSLContext
+import javax.net.ssl.X509TrustManager
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.flow.Flow
@@ -20,7 +26,8 @@ import okio.ByteString
 
 internal class OkHttpGatewayTransport(
     private val clientProvider: () -> OkHttpClient = { defaultClient() },
-    private val diagnostics: AndroidGatewayDiagnostics = AndroidGatewayDiagnostics.disabled()
+    private val diagnostics: AndroidGatewayDiagnostics = AndroidGatewayDiagnostics.disabled(),
+    private val lanTls: String? = null
 ) : GatewayTransport {
     // 传输层不知道网络路径：走不走"内部节点"由外部提供的策略决定。
     // 刻意不在构造时取客户端：构造发生在 Application 启动早期，那时 graph 与隧道都还不存在
@@ -49,7 +56,12 @@ internal class OkHttpGatewayTransport(
             socket?.cancel()
             socket = null
         }
-        val client = clientProvider()
+        val client = try {
+            secureClient(clientProvider(), spec.endpoint, lanTls)
+        } catch (_: IllegalArgumentException) {
+            publishState(GatewayTransportState.Failed(spec.generation, reason = "gateway.wssRequired", recoverable = false))
+            return
+        }
         publishState(GatewayTransportState.Opening(spec.generation))
         val request = Request.Builder()
             .url(spec.endpoint)
@@ -223,6 +235,34 @@ internal class OkHttpGatewayTransport(
         private const val HTTP_UNAUTHORIZED = 401
 
         internal fun defaultClient(): OkHttpClient = sharedClient
+
+        internal fun secureClient(base: OkHttpClient, endpoint: String, lanTls: String?): OkHttpClient {
+            val proxy = base.proxy?.address() as? java.net.InetSocketAddress
+            require(GatewayIdentity.permitsCredentials(endpoint, proxy?.address?.isLoopbackAddress == true))
+            val builder = base.newBuilder().followRedirects(false).followSslRedirects(false)
+            val pin = GatewayIdentity.localCertificate(endpoint, lanTls) ?: return builder.build()
+            val expectedHost = GatewayIdentity.host(endpoint)
+            fun verify(leaf: X509Certificate) {
+                leaf.checkValidity()
+                val hash = MessageDigest.getInstance("SHA-256").digest(leaf.encoded)
+                    .joinToString("") { "%02x".format(it) }
+                if (hash != pin) throw CertificateException("LAN certificate mismatch")
+            }
+            val trust = object : X509TrustManager {
+                override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+                override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) {
+                    throw CertificateException("Server authentication only")
+                }
+                override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {
+                    verify(chain.firstOrNull() ?: throw CertificateException("Missing LAN certificate"))
+                }
+            }
+            val tls = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }
+            return builder.sslSocketFactory(tls.socketFactory, trust)
+                .hostnameVerifier { host, session ->
+                    host == expectedHost && runCatching { verify(session.peerCertificates.first() as X509Certificate) }.isSuccess
+                }.build()
+        }
 
         /**
          * 走进程内 tsnet 节点的客户端：SOCKS5 代理 + 凭据（凭据不能塞在代理 URL 里，

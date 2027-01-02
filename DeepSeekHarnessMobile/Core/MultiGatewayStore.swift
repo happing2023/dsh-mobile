@@ -56,6 +56,7 @@ final class MultiGatewayStore: ObservableObject {
                     scoped.selectedWorkspaceID = legacy.selectedWorkspaceID
                     let client = GatewayClient(credentials: credentials)
                     client.credentialID = profile.id
+        client.lanTls = profile.lanTls
                     if let url = URL(string: legacy.endpoint) { try await client.migrateCredential(from: url) }
                     try migrateLegacyFiles(to: profile.id)
                     profiles = [profile]
@@ -148,6 +149,8 @@ final class MultiGatewayStore: ObservableObject {
                              gatewayLocalID: profile.id, appearanceDefaults: defaults)
         store.gatewayDisplayName = profile.displayName
         store.gateway.pushKeyId = profile.pushKeyId
+        store.gateway.lanTls = profile.lanTls
+        store.pushRemoteDevice = profile.remoteDeviceId
         store.gateway.credentialID = profile.id
         store.gateway.expectedGatewayID = profile.gatewayId
         store.gateway.trustedEndpoints = profile.endpoints
@@ -210,6 +213,7 @@ final class MultiGatewayStore: ObservableObject {
         )
         // 二维码更新其中包含的方式，其他方式沿用同一网关的已保存地址；校验 hello 后再保存。
         if let pin = payload.pushKeyId { profile.pushKeyId = pin }
+        if let tls = payload.lanTls { profile.lanTls = tls }
         profile.applyPairingEndpoints(endpoints)
         if let name = payload.gatewayName, !name.isEmpty { profile.gatewayName = name }
         cancelPairing()
@@ -236,7 +240,10 @@ final class MultiGatewayStore: ObservableObject {
         if let name = frame.gatewayName, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             profile.gatewayName = name
         }
-        if let device = frame.device { profile.remoteDeviceId = device.id }
+        if let device = frame.device {
+            profile.remoteDeviceId = device.id
+            store.pushRemoteDevice = device.id
+        }
         if isPending { pendingProfile = profile }
         guard frame.kind == "hello" else {
             if isPending && profile.id == activeID { activeStore.gateway.disconnect() }
@@ -264,7 +271,8 @@ final class MultiGatewayStore: ObservableObject {
     }
 
     func cancelPairing() {
-        pairingStore?.deactivateGateway()
+        // 取消未完成的扫码不能撤销同一主机原有的通知授权。
+        pairingStore?.deactivateGateway(revokePush: false)
         pairingStore = nil
         pendingProfile = nil
         pairingObservation = nil
@@ -285,6 +293,12 @@ final class MultiGatewayStore: ObservableObject {
     func remove(ids: Set<String>) {
         let knownIDs = ids.intersection(Set(profiles.map(\.id)))
         guard !knownIDs.isEmpty else { return }
+        for profile in profiles where knownIDs.contains(profile.id) {
+            DirectPushChannel.revokeOffline(gateway: profile.pushKeyId, remoteDevice: profile.remoteDeviceId)
+        }
+        for id in knownIDs {
+            if let directory = BotNotificationAvatar.directory(id) { try? FileManager.default.removeItem(at: directory) }
+        }
         cancelPairing()
         stopProbes()
         if activeID.map(knownIDs.contains) == true {

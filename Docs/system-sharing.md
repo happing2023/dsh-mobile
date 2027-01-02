@@ -31,9 +31,9 @@ iOS 提供两个系统入口，共用同一套附件复制和草稿交接：
 
 `NSExtensionContext.intent` 只可在 Share Extension 中读取，Action Extension 调用会触发系统异常，因此两个入口必须先区分扩展类型。首次安装或尚无消息交互时，不需要先建立会话目录，普通入口仍然可以创建默认工作区草稿。
 
-真机签名前，需要在同一开发团队下为主应用、`ShareExtension`、`ActionExtension` 的 App ID 启用同一个 App Group。Debug 默认是 `group.$(LOCAL_BUNDLE_IDENTIFIER)`；Release 真机使用 SHAOXI QIAN 团队（`T58RY5HUA7`）的独立容器 `group.com.lichaofan.dshmobile.t58ry5hua7`，主应用 Bundle ID 保持 `com.lichaofan.dshmobile`。两个 Release 分享扩展使用 `.ShareExtension-t58ry5hua7`、`.ActionExtension-t58ry5hua7` 后缀，避免与个人团队已注册的标识冲突。扩展 Bundle ID 必须以主应用 Bundle ID 加一个英文句点开头，后缀不能再含句点；团队区分使用连字符，避免上传校验拒绝。三个 target 的 `DSH_SHARE_APP_GROUP`、entitlements 和 Info.plist 已对应接入。
+默认开源构建不请求 App Groups 权限，无法使用跨应用分享收件箱。官方构建按 [本机签名配置](../config/README.md) 启用共享容器。主应用、ShareExtension、ActionExtension 和 NotificationService 使用同一个 App Group 和 Apple 团队。分享扩展使用 `LOCAL_SHARE_SUFFIX` 匹配已有的注册标识。Live Activity Widget 保持同一签名团队。
 
-Release 的主应用、两个分享扩展及 Live Activity Widget 必须统一使用正式团队；不能让分享扩展继承 Debug 的 `LOCAL_DEVELOPMENT_TEAM`。修改 App Group 后，需要刷新包含该权限的描述文件。未签名 IPA 的构建不会检查 Apple 端授权，签名变更后应额外执行以下检查：
+修改 App Group 后，需要刷新包含该权限的描述文件。未签名 IPA 的构建不会检查 Apple 端授权，签名变更后应额外执行以下检查：
 
 ```sh
 xcodebuild -project DeepSeekHarnessMobile.xcodeproj \

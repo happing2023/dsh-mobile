@@ -359,6 +359,7 @@ data class BotNotification(
     val kind: String,
     val text: String,
 ) {
+    val isChatMessage: Boolean get() = com.clarklevis.dsh.shared.projection.AgentNotificationPolicy.isBotMessage(kind, text)
     val requiresResponse: Boolean get() = kind == "approval" || kind == "question" || kind == "view"
 }
 
@@ -487,6 +488,12 @@ class SharedBotStore {
                 )
             }
         })
+        return result()
+    }
+
+    // 为主机发起的对话缓存头像，不订阅聊天流、不拉取历史或改变已读位置。
+    fun loadNotificationRoster(): SharedBotTransition {
+        if (!enabled && state.connected && state.supported && pending.values.none { it.endpoint == "state" }) readState()
         return result()
     }
 
@@ -1257,8 +1264,8 @@ class SharedBotStore {
                 }
                 state = state.copy(interactions = interactions)
                 if (!unchanged && notificationTarget != null && state.chats.none { it.id == notificationTarget }) notificationTarget = null
-                notifications += pendingNotifications()
-                state.selectedChatId?.let { chat ->
+                if (enabled) notifications += pendingNotifications()
+                if (enabled) state.selectedChatId?.let { chat ->
                     if (chat !in histories || state.chats.firstOrNull { it.id == chat }?.sessionId?.let {
                             previousConfirmations[it] != openConfirmations[it]
                         } == true) readChat(chat)
@@ -2029,7 +2036,7 @@ class SharedBotStore {
         val target = notificationTarget?.takeIf { id -> state.chats.any { it.id == id } }
         if (state.notificationChatId != target) state = state.copy(notificationChatId = target)
         if (awaitingWorkState && pending.values.none { it.endpoint == "state" }) awaitingWorkState = false
-        val active = state.connected && state.supported && (awaitingWorkState || state.liveWork.isNotEmpty() || pending.values.any {
+        val active = enabled && state.connected && state.supported && (awaitingWorkState || state.liveWork.isNotEmpty() || pending.values.any {
             it.endpoint == "send" || it.endpoint == "send-attachments"
         })
         return SharedBotTransition(state, outgoing.toList(), notifications.toList(), active).also {

@@ -8,11 +8,14 @@ import { networkInterfaces, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { once } from "node:events";
-import http, { createServer } from "node:http";
+import { createServer } from "node:http";
+import https from "node:https";
+import { X509Certificate } from "node:crypto";
 import { mock } from "node:test";
 
 const target = process.argv[2];
 const physical = process.env.DSH_TEST_PHYSICAL === "1";
+const recovery = physical && process.env.DSH_TEST_RECOVERY === "1";
 const background = process.env.DSH_TEST_BACKGROUND === "1";
 const activate = (bundle) => {
 	execFileSync("xcrun", ["simctl", "launch", target, bundle], {
@@ -39,7 +42,8 @@ const { pushStore } = await import(pathToFileURL(join(base, "lib/push-store.mjs"
 let relay;
 const dir = await mkdtemp(join(tmpdir(), "whaleness-live-"));
 const deviceFile = join(dir, "test-devices.json");
-const createServerImpl = createServer;
+const createServerImpl = https.createServer;
+let tlsPin;
 const server = createServer();
 const lanInterface = process.env.DSH_TEST_LAN_INTERFACE;
 const lanHost =
@@ -74,6 +78,7 @@ try {
 	await once(server, "listening");
 	let port = server.address().port;
 	let triggered = false;
+	let disconnected = false;
 	const onUpgrade = (req, socket) => {
 		if (req.headers["x-dsh-channel"] !== "control" || triggered) {
 			return;
@@ -83,14 +88,33 @@ try {
 			process.stdout.write("Control disconnected\n");
 			const controller = new AbortController();
 			const agent = { id: session };
-			void listeners["user-questions/request"](
-				{
-					agent,
-					questions: [{ id: "q", question: "test", options: [] }],
-					signal: controller.signal,
+			disconnected = true;
+			listeners["session/event"](agent, {
+				type: "turn/start",
+				seq: 40,
+				time: Date.now(),
+				data: { turn: 2 },
+			});
+			listeners["session/event"](agent, {
+				type: "user/message",
+				seq: 41,
+				time: Date.now(),
+				data: {
+					turn: 2,
+					source: { kind: "user" },
+					content: [{ type: "text", text: "为什么退出 App 后收不到推送？" }],
 				},
-				() => new Promise(() => {}),
-			).catch(() => {});
+			});
+			setTimeout(() => {
+				void listeners["user-questions/request"](
+					{
+						agent,
+						questions: [{ id: "q", question: "需要确认哪一项？", options: [] }],
+						signal: controller.signal,
+					},
+					() => new Promise(() => {}),
+				).catch(() => {});
+			}, 6000).unref();
 			// A new Web session finishes after disconnect, independently of the tracked activity.
 			setTimeout(() => {
 				listeners["session/event"](
@@ -99,19 +123,33 @@ try {
 						type: "turn/end",
 						seq: 1,
 						time: Date.now(),
-						data: { reason: { kind: "stop" } },
+						data: { turn: 2, reason: { kind: "stop" } },
 					},
 				);
-			}, 5500).unref();
+			}, 11_500).unref();
 			setTimeout(() => {
 				controller.abort();
+				listeners["session/event"](agent, {
+					type: "assistant/message",
+					seq: 42,
+					time: Date.now(),
+					data: {
+						turn: 2,
+						message: {
+							content: [
+								{ type: "reasoning", text: "private reasoning" },
+								{ type: "text", text: "模拟回复" },
+							],
+						},
+					},
+				});
 				listeners["session/event"](agent, {
 					type: "turn/end",
 					seq: 2,
 					time: Date.now(),
-					data: { reason: { kind: "stop" } },
+					data: { turn: 2, reason: { kind: "stop" } },
 				});
-			}, 8000).unref();
+			}, 14_000).unref();
 		});
 	};
 	globalThis.fetch = async (url, init) => {
@@ -127,6 +165,20 @@ try {
 				return previous(url, init);
 			}
 		}
+		const preview = JSON.parse(init.body).preview;
+		assert.doesNotMatch(
+			init.body,
+			/移动端开发|小鲸|退出 App|private reply|test-bot|previewKey|模拟回复|需要确认/,
+		);
+		if (event === "progress" || event === "test") {
+			assert.equal(preview, undefined);
+		} else {
+			assert.equal(preview?.split(".").length, 6);
+		}
+		if (event === "progress") {
+			assert.deepEqual(JSON.parse(init.body).progress, { kind: "message", step: 3, characters: 5 });
+			assert.ok(!init.body.includes("hello"));
+		}
 		const web = sessionId === session + "-web";
 		if (web) {
 			assert.equal(event, "completed");
@@ -135,7 +187,7 @@ try {
 			assert.equal(sessionId, event === "test" ? "test" : session);
 		}
 		const response = await previous(url, init);
-		if (background && !web && event !== "test" && response.status === 204) {
+		if (background && !web && event !== "progress" && event !== "test" && response.status === 204) {
 			const bundle = event === "question" ? "com.apple.Preferences" : "com.example.dshmobile";
 			setTimeout(() => activate(bundle), 3000).unref();
 		}
@@ -147,7 +199,8 @@ try {
 	};
 	if (lanHost) {
 		// Capture the plugin's own ephemeral LAN listener, without changing its upgrade handler.
-		mock.method(http, "createServer", (...args) => {
+		mock.method(https, "createServer", (...args) => {
+			tlsPin = new X509Certificate(args[0].cert).fingerprint256.replaceAll(":", "").toLowerCase();
 			lanServer = createServerImpl(...args);
 			return lanServer;
 		});
@@ -160,8 +213,17 @@ try {
 			server,
 			port,
 			listeners,
+			activitySession: () => session,
+			disconnected: () => disconnected,
 			lanHost,
 		});
+		if (lanHost) {
+			for (let i = 0; i < 100 && !lanServer; i++) {
+				await new Promise((resolve) => {
+					setTimeout(resolve, 50);
+				});
+			}
+		}
 	} finally {
 		mock.restoreAll();
 	}
@@ -197,11 +259,17 @@ try {
 			env: {
 				...process.env,
 				TEST_RUNNER_DSH_APNS_TEST_HOST: gatewayId,
+				...(recovery ? { TEST_RUNNER_DSH_APNS_TEST_RECOVERY: paired.device.id } : null),
 				...(physical ? null : { TEST_RUNNER_DSH_APNS_TEST_SIGNER: join(simulatorKeys, "sim") }),
 				TEST_RUNNER_DSH_APNS_TEST_PIN: relay.pin,
 				TEST_RUNNER_DSH_APNS_TEST_BACKGROUND: background ? "1" : "0",
 				TEST_RUNNER_DSH_APNS_TEST_PORT: String(port),
-				...(lanHost ? { TEST_RUNNER_DSH_APNS_TEST_LAN: lanHost } : null),
+				...(lanHost
+					? {
+							TEST_RUNNER_DSH_APNS_TEST_LAN: lanHost,
+							TEST_RUNNER_DSH_APNS_TEST_TLS: port + ":" + tlsPin,
+						}
+					: null),
 				TEST_RUNNER_DSH_APNS_TEST_CREDENTIAL: paired.token,
 			},
 			stdio: ["ignore", log.fd, log.fd],
@@ -221,7 +289,7 @@ try {
 		}
 	}
 	assert.equal(status, 0);
-	assert.deepEqual(results, [204, 204, 204, 204]);
+	assert.deepEqual(results, [204, 204, 204, 204, 204]);
 } finally {
 	dispose?.();
 	mock.restoreAll();
@@ -230,6 +298,7 @@ try {
 	try {
 		if (relay) {
 			const { records } = pushStore(deviceFile + ".push-v2.enc", relay.pin);
+			let revoked = false;
 			for (const row of records.values()) {
 				const status = await relay.post(
 					previous,
@@ -240,6 +309,15 @@ try {
 					row.apnsEnvironment,
 				);
 				assert.ok(status === 204 || status === 410, "Failed to revoke sandbox registration");
+				if (status === 410) {
+					revoked = true;
+				}
+			}
+			if (recovery && results.length === 5) {
+				assert.ok(revoked, "Expected the phone to have already revoked its offline subscription");
+				process.stdout.write(
+					"Offline subscription revoked by iPhone, gateway confirmed HTTP 410\n",
+				);
 			}
 		}
 	} finally {

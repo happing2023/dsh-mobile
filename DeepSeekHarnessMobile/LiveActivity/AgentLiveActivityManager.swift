@@ -105,9 +105,10 @@ final class AgentLiveActivityManager {
         // session, so retain only the newest restorable activity.
         let restored = Activity<AgentActivityAttributes>.activities
             .sorted { $0.stateCompat.updatedAt > $1.stateCompat.updatedAt }
-        if let newest = restored.first(where: {
-            $0.attributes.appInitiated == true && !$0.stateCompat.phase.isTerminal &&
-                ($0.activityState == .active || $0.activityState == .stale)
+        if let newest = restored.first(where: { activity in
+            guard activity.attributes.appInitiated == true, !activity.stateCompat.phase.isTerminal else { return false }
+            if #available(iOS 16.2, *), activity.activityState == .stale { return true }
+            return activity.activityState == .active
         }) {
             subscription.restore(gatewayId: newest.attributes.gatewayID, sessionId: newest.attributes.sessionID,
                                  appInitiated: newest.attributes.appInitiated == true)
@@ -593,9 +594,13 @@ final class AgentLiveActivityManager {
     }
 
     /// 后台保活脉冲不改变业务状态，只延长当前实时活动的有效期。
-    func refreshActiveActivities() {
+    func refreshActiveActivities(gatewayID: String, sessionID: String) {
+        guard tracks(gatewayID, sessionID) else { return }
         for (activityKey, activity) in activities where !endingSessionKeys.contains(activityKey) {
-            var currentState = relocalized(latestStates[activityKey] ?? activity.stateCompat)
+            guard activity.attributes.gatewayID == gatewayID, activity.attributes.sessionID == sessionID else { continue }
+            let local = latestStates[activityKey] ?? activity.stateCompat
+            guard local.updatedAt >= activity.stateCompat.updatedAt else { continue }
+            var currentState = relocalized(local)
             guard !currentState.phase.isTerminal else { continue }
             currentState.updatedAt = .now
             enqueueUpdate(activityKey: activityKey, activity: activity, state: currentState)
